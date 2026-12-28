@@ -12,6 +12,9 @@ import { settle } from '../_shared/settle.ts'
 
 const PAYSTACK = 'https://api.paystack.co'
 
+/** How long a runner has to finish checkout (same window as my_wallet()). */
+const CHECKOUT_WINDOW_MS = 30 * 60 * 1000
+
 async function paystack(path: string, init: RequestInit = {}) {
   const key = Deno.env.get('PAYSTACK_SECRET_KEY')
   if (!key) throw new Error('PAYSTACK_SECRET_KEY is not set')
@@ -46,12 +49,15 @@ Deno.serve(async (req) => {
     if (input.action === 'verify') {
       if (!input.reference) return json({ error: 'reference is required' }, 400)
       // Only my own payments.
-      const { data: mine } = await db.from('commission_payments').select('reference, status')
+      const { data: mine } = await db.from('commission_payments').select('reference, status, created_at')
         .eq('reference', input.reference).maybeSingle()
       if (!mine) return json({ error: 'Payment not found' }, 404)
-      if (mine.status !== 'pending') return json({ status: mine.status })
+      if (mine.status === 'success') return json({ status: mine.status })
       const tx = await paystack(`/transaction/verify/${encodeURIComponent(input.reference)}`)
-      return json({ status: await settle(tx) })
+      // Already closed on our side: only a late success changes that.
+      if (mine.status !== 'pending' && tx.status !== 'success') return json({ status: mine.status })
+      const expired = Date.now() - Date.parse(mine.created_at) > CHECKOUT_WINDOW_MS
+      return json({ status: await settle(tx, expired) })
     }
 
     // start

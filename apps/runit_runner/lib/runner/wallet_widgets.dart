@@ -155,6 +155,9 @@ class _PayCommissionSheetState extends ConsumerState<PayCommissionSheet> with Wi
     try {
       final checkout = await ref.read(walletRepositoryProvider).startPayment(amount: amount);
       _checkout = checkout;
+      _watch?.cancel().ignore();
+      _poll?.cancel();
+      _polls = 0;
       _watch = ref.read(walletRepositoryProvider).watchPayment(checkout.reference).listen(_onPayment);
       _poll = Timer.periodic(const Duration(seconds: 6), (_) {
         if (++_polls > 40) {
@@ -187,6 +190,14 @@ class _PayCommissionSheetState extends ConsumerState<PayCommissionSheet> with Wi
     }
   }
 
+  /// "I've paid": check now, and say so if Paystack hasn't confirmed it yet.
+  Future<void> _checkNow() async {
+    await _verify();
+    if (!mounted || _stage != _Stage.waiting) return;
+    setState(() => _error = 'Not confirmed yet. Approve the MoMo prompt, then wait a moment.');
+    throw const ActionCancelled(); // No success tick on the button.
+  }
+
   void _onPayment(CommissionPayment? p) {
     if (p != null) _apply(p.status);
   }
@@ -211,7 +222,7 @@ class _PayCommissionSheetState extends ConsumerState<PayCommissionSheet> with Wi
       closeInAppWebView().ignore();
       setState(() {
         _stage = _Stage.failed;
-        _error = 'The payment didn’t go through. You haven’t been charged.';
+        _error = 'The payment didn’t go through. If money left your MoMo, wait for your balance to update before trying again.';
       });
     }
   }
@@ -226,120 +237,124 @@ class _PayCommissionSheetState extends ConsumerState<PayCommissionSheet> with Wi
 
     final Widget body = switch (_stage) {
       _Stage.amount || _Stage.opening || _Stage.failed => Column(
-          key: const ValueKey('amount'),
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Pay commission', style: text.headlineSmall),
-            const SizedBox(height: Space.xs),
-            Text('You owe ${ghs(owed)}. Pay all of it, or part.',
-                style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-            const SizedBox(height: Space.lg),
-            Wrap(
-              spacing: Space.sm,
-              children: [
-                for (final (label, value) in [
-                  ('All', owed),
-                  if (owed >= 4) ('Half', (owed / 2 * 100).roundToDouble() / 100),
-                  if (wallet != null && wallet.locked && owed >= 1) ('Just unlock', (owed - wallet.limit).clamp(1.0, owed)),
-                ])
-                  ActionChip(
-                    label: Text('$label · ${ghs(value)}'),
-                    onPressed: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _amount.text = value.toStringAsFixed(2));
-                    },
-                  ),
-              ],
-            ),
-            const SizedBox(height: Space.md),
-            RunitTextField(
-              controller: _amount,
-              label: 'Amount',
-              icon: Icons.payments_outlined,
-              prefixText: 'GH₵ ',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,4}(\.\d{0,2})?'))],
-            ),
-            if (_error != null) ...[
-              const SizedBox(height: Space.sm),
-              Text(_error!, style: text.bodySmall?.copyWith(color: RunitColors.coral)),
+        key: const ValueKey('amount'),
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Pay commission', style: text.headlineSmall),
+          const SizedBox(height: Space.xs),
+          Text('You owe ${ghs(owed)}. Pay all of it, or part.',
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: Space.lg),
+          Wrap(
+            spacing: Space.sm,
+            children: [
+              for (final (label, value) in [
+                ('All', owed),
+                if (owed >= 4) ('Half', (owed / 2 * 100).roundToDouble() / 100),
+                if (wallet != null && wallet.locked && owed >= 1) ('Just unlock', (owed - wallet.limit).clamp(1.0, owed)),
+              ])
+                ActionChip(
+                  label: Text('$label · ${ghs(value)}'),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _amount.text = value.toStringAsFixed(2));
+                  },
+                ),
             ],
-            const SizedBox(height: Space.lg),
-            RunitButton(
-              label: _stage == _Stage.failed ? 'Try again' : 'Continue to MoMo',
-              icon: const Icon(Icons.lock_outline_rounded),
-              onPressed: _start,
-            ),
+          ),
+          const SizedBox(height: Space.md),
+          RunitTextField(
+            controller: _amount,
+            label: 'Amount',
+            icon: Icons.payments_outlined,
+            prefixText: 'GH₵ ',
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d{0,4}(\.\d{0,2})?'))],
+          ),
+          if (_error != null) ...[
             const SizedBox(height: Space.sm),
-            Center(
-              child: Text('Secured by Paystack · MTN, Telecel, AirtelTigo',
-                  style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-            ),
+            Text(_error!, style: text.bodySmall?.copyWith(color: RunitColors.coral)),
           ],
-        ),
+          const SizedBox(height: Space.lg),
+          RunitButton(
+            label: _stage == _Stage.failed ? 'Try again' : 'Continue to MoMo',
+            icon: const Icon(Icons.lock_outline_rounded),
+            onPressed: _start,
+          ),
+          const SizedBox(height: Space.sm),
+          Center(
+            child: Text('Secured by Paystack · MTN, Telecel, AirtelTigo',
+                style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+        ],
+      ),
       _Stage.waiting => Column(
-          key: const ValueKey('waiting'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: Space.lg),
-            const DispatchRadar(size: 150),
-            const SizedBox(height: Space.lg),
-            Text('Approve on your phone', style: text.headlineSmall, textAlign: TextAlign.center),
-            const SizedBox(height: Space.xs),
-            Text(
-              'Enter your MoMo PIN when the prompt pops up. This updates by itself once it goes through.',
-              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: Space.lg),
-            Row(
-              children: [
-                Expanded(
-                  child: RunitButton(
-                    label: 'Reopen checkout',
-                    variant: RunitButtonVariant.secondary,
-                    burst: false,
-                    height: 48,
-                    onPressed: () async {
-                      final url = _checkout?.url;
-                      if (url != null) await launchUrl(url, mode: LaunchMode.inAppWebView);
-                    },
-                  ),
-                ),
-                const SizedBox(width: Space.sm),
-                Expanded(
-                  child: RunitButton(label: 'I’ve paid', height: 48, burst: false, onPressed: _verify),
-                ),
-              ],
-            ),
+        key: const ValueKey('waiting'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: Space.lg),
+          const DispatchRadar(size: 150),
+          const SizedBox(height: Space.lg),
+          Text('Approve on your phone', style: text.headlineSmall, textAlign: TextAlign.center),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Enter your MoMo PIN when the prompt pops up. This updates by itself once it goes through.',
+            style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
+          if (_error != null) ...[
+            const SizedBox(height: Space.sm),
+            Text(_error!, style: text.bodySmall?.copyWith(color: RunitColors.coral), textAlign: TextAlign.center),
           ],
-        ),
-      _Stage.done => Column(
-          key: const ValueKey('done'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: Space.xl),
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: motion.essential(const Duration(milliseconds: 700)),
-              curve: Curves.elasticOut,
-              builder: (context, v, child) => Transform.scale(scale: v, child: child),
-              child: Container(
-                width: 96,
-                height: 96,
-                decoration: const BoxDecoration(color: RunitColors.mint, shape: BoxShape.circle),
-                child: const Icon(Icons.check_rounded, size: 56, color: RunitColors.cyprusInk),
+          const SizedBox(height: Space.lg),
+          Row(
+            children: [
+              Expanded(
+                child: RunitButton(
+                  label: 'Reopen checkout',
+                  variant: RunitButtonVariant.secondary,
+                  burst: false,
+                  height: 48,
+                  onPressed: () async {
+                    final url = _checkout?.url;
+                    if (url != null) await launchUrl(url, mode: LaunchMode.inAppWebView);
+                  },
+                ),
               ),
+              const SizedBox(width: Space.sm),
+              Expanded(
+                child: RunitButton(label: 'I’ve paid', height: 48, burst: false, onPressed: _checkNow),
+              ),
+            ],
+          ),
+        ],
+      ),
+      _Stage.done => Column(
+        key: const ValueKey('done'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: Space.xl),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: motion.essential(const Duration(milliseconds: 700)),
+            curve: Curves.elasticOut,
+            builder: (context, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: const BoxDecoration(color: RunitColors.mint, shape: BoxShape.circle),
+              child: const Icon(Icons.check_rounded, size: 56, color: RunitColors.cyprusInk),
             ),
-            const SizedBox(height: Space.lg),
-            Text('Paid ${ghs(_checkout?.amount)}', style: text.headlineSmall),
-            const SizedBox(height: Space.xs),
-            Text('Thanks! You’re clear to go online.',
-                style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-            const SizedBox(height: Space.xl),
-          ],
-        ),
+          ),
+          const SizedBox(height: Space.lg),
+          Text('Paid ${ghs(_checkout?.amount)}', style: text.headlineSmall),
+          const SizedBox(height: Space.xs),
+          Text('Thanks! You’re clear to go online.',
+              style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          const SizedBox(height: Space.xl),
+        ],
+      ),
     };
 
     return Padding(
