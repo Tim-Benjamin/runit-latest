@@ -1,0 +1,162 @@
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/material.dart';
+
+import 'motion.dart';
+
+/// Where a morph transition starts: the tapped widget's on-screen rectangle,
+/// colour and corner radius.
+@immutable
+class MorphOrigin {
+  const MorphOrigin({
+    required this.rect,
+    required this.color,
+    required this.radius,
+  });
+
+  final Rect rect;
+  final Color color;
+  final double radius;
+
+  /// Measures the widget that owns [context].
+  static MorphOrigin? fromContext(
+    BuildContext context, {
+    required Color color,
+    double? radius,
+  }) {
+    final box = context.findRenderObject();
+    if (box is! RenderBox || !box.hasSize || !box.attached) return null;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    return MorphOrigin(
+      rect: rect,
+      color: color,
+      radius: radius ?? box.size.shortestSide / 2,
+    );
+  }
+}
+
+/// A page that grows out of the widget that opened it (Material's
+/// "container transform"), and shrinks back into it when you go back.
+///
+/// With go_router:
+///
+///   GoRoute(
+///     path: '/auth',
+///     pageBuilder: (context, state) => MorphPage(
+///       key: state.pageKey,
+///       origin: state.extra is MorphOrigin ? state.extra as MorphOrigin : null,
+///       child: const AuthScreen(),
+///     ),
+///   )
+///
+/// Full motion → morph. Reduced → cross-fade. Off → instant.
+/// Without an origin it falls back to a cross-fade.
+class MorphPage<T> extends Page<T> {
+  const MorphPage({
+    required this.child,
+    this.origin,
+    super.key,
+    super.name,
+    super.arguments,
+    super.restorationId,
+  });
+
+  final Widget child;
+  final MorphOrigin? origin;
+
+  @override
+  Route<T> createRoute(BuildContext context) {
+    final duration = switch (RunitMotion.peekLevel(context)) {
+      MotionLevel.full => const Duration(milliseconds: 620),
+      MotionLevel.reduced => MotionTokens.standard,
+      MotionLevel.off => Duration.zero,
+    };
+
+    return PageRouteBuilder<T>(
+      settings: this,
+      transitionDuration: duration,
+      reverseTransitionDuration: duration,
+      pageBuilder: (context, animation, secondaryAnimation) => child,
+      transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+          _MorphTransition(animation: animation, origin: origin, child: child),
+    );
+  }
+}
+
+class _MorphTransition extends StatelessWidget {
+  const _MorphTransition({
+    required this.animation,
+    required this.origin,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final MorphOrigin? origin;
+  final Widget child;
+
+  static double _segment(double v, double start, double end) =>
+      ((v - start) / (end - start)).clamp(0.0, 1.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = Motion.of(context);
+    if (motion.isOff) return child;
+
+    final o = origin;
+    if (!motion.isFull || o == null) {
+      return FadeTransition(
+        opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
+        child: child,
+      );
+    }
+
+    final screen = MediaQuery.sizeOf(context);
+    final full = Offset.zero & screen;
+    final surface = Theme.of(context).colorScheme.surface;
+
+    // The structure below never changes between frames, so the page's
+    // state survives the whole transition.
+    return AnimatedBuilder(
+      animation: animation,
+      child: child,
+      builder: (context, child) {
+        final v = animation.value;
+        final t = MotionTokens.emphasizedCurve.transform(v);
+        final rect = Rect.lerp(o.rect, full, t)!;
+        final radius = lerpDouble(o.radius, 0, Curves.easeIn.transform(v))!;
+        final color = Color.lerp(
+          o.color,
+          surface,
+          Curves.easeInOut.transform(_segment(v, 0.15, 0.7)),
+        )!;
+        final contentOpacity = Curves.easeOut.transform(_segment(v, 0.4, 1));
+
+        return Stack(
+          children: [
+            Positioned.fromRect(
+              rect: rect,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(radius),
+                child: ColoredBox(
+                  color: color,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Positioned(
+                        left: -rect.left,
+                        top: -rect.top,
+                        width: screen.width,
+                        height: screen.height,
+                        child: Opacity(opacity: contentOpacity, child: child),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}

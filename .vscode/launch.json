@@ -1,0 +1,30 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "RunIt — User app",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/runit_user",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=../../env.json"]
+    },
+    {
+      "name": "RunIt — Runner app",
+      "request": "launch",
+      "type": "dart",
+      "cwd": "apps/runit_runner",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=../../env.json"]
+    },
+    {
+      "name": "RunIt — User app (profile, for checking animation smoothness)",
+      "request": "launch",
+      "type": "dart",
+      "flutterMode": "profile",
+      "cwd": "apps/runit_user",
+      "program": "lib/main.dart",
+      "args": ["--dart-define-from-file=../../env.json"]
+    }
+  ]
+}

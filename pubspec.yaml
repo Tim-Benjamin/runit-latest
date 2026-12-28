@@ -1,0 +1,12 @@
+# RunIt — Flutter workspace root
+# One `flutter pub get` here resolves packages for every app and package below.
+name: runit_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+workspace:
+  - packages/runit_core
+  - apps/runit_user
+  - apps/runit_runner

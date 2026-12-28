@@ -1,0 +1,43 @@
+# Secrets — never commit
+env.json
+env.*.json
+!env.example.json
+**/android/key.properties
+**/android/app/upload-keystore.jks
+**/android/app/google-services.json
+**/ios/Runner/GoogleService-Info.plist
+supabase/functions/.env
+*firebase-adminsdk*.json
+
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+*.iml
+.idea/
+
+# Android
+**/android/.gradle/
+**/android/local.properties
+**/android/**/gradle-wrapper.jar
+**/android/captures/
+
+# iOS
+**/ios/Pods/
+**/ios/.symlinks/
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Flutter/ephemeral/
+**/ios/Runner/GeneratedPluginRegistrant.*
+xcuserdata/
+
+# Supabase
+supabase/.branches/
+supabase/.temp/
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,57 @@
+/// Shared foundation for the RunIt user and runner apps.
+library;
+
+// Supabase types the apps need without depending on supabase_flutter directly.
+export 'package:supabase_flutter/supabase_flutter.dart' show RealtimeChannel;
+
+export 'src/bootstrap.dart';
+export 'src/config/app_kind.dart';
+export 'src/config/env.dart';
+export 'src/data/engage.dart';
+export 'src/data/friendly_error.dart';
+export 'src/data/market.dart';
+export 'src/data/models.dart';
+export 'src/data/order_details.dart';
+export 'src/data/order_models.dart';
+export 'src/data/orders_repository.dart';
+export 'src/data/places.dart';
+export 'src/data/providers.dart';
+export 'src/data/repositories.dart';
+export 'src/data/wallet.dart';
+export 'src/motion/morph_route.dart';
+export 'src/motion/motion.dart';
+export 'src/motion/page_transitions.dart';
+export 'src/services/device.dart';
+export 'src/services/push.dart';
+export 'src/screens/account_screen.dart';
+export 'src/screens/auth_flow.dart';
+export 'src/screens/auth_screen.dart';
+export 'src/screens/campus_picker_screen.dart';
+export 'src/screens/motion_settings_screen.dart';
+export 'src/screens/password_reset_screen.dart';
+export 'src/screens/splash_screen.dart';
+export 'src/screens/status_viewer.dart';
+export 'src/screens/verify_email_screen.dart';
+export 'src/screens/welcome_screen.dart';
+export 'src/theme/runit_colors.dart';
+export 'src/theme/runit_theme.dart';
+export 'src/theme/runit_tokens.dart';
+export 'src/widgets/backend_status_chip.dart';
+export 'src/widgets/bouncy_icon_button.dart';
+export 'src/widgets/campus_route_animation.dart';
+export 'src/widgets/engage_widgets.dart';
+export 'src/widgets/fade_slide_in.dart';
+export 'src/widgets/google_mark.dart';
+export 'src/widgets/live_dot.dart';
+export 'src/widgets/order_widgets.dart';
+export 'src/widgets/otp_input.dart';
+export 'src/widgets/particle_burst.dart';
+export 'src/widgets/pill_nav.dart';
+export 'src/widgets/pressable_scale.dart';
+export 'src/widgets/runit_button.dart';
+export 'src/widgets/runit_map.dart';
+export 'src/widgets/runit_text_field.dart';
+export 'src/widgets/runit_switcher.dart';
+export 'src/widgets/runit_wordmark.dart';
+export 'src/widgets/state_views.dart';
+export 'src/widgets/swipe_to_confirm.dart';

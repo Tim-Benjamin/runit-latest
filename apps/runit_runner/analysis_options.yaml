@@ -1,0 +1,7 @@
+# Shared rules live at the workspace root.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+include: ../../analysis_options.yaml
