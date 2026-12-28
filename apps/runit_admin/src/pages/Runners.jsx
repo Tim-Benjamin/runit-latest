@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Bike, Check, Phone, Search, ShieldOff, ShieldCheck, Wallet, X } from 'lucide-react'
+import { Bike, Check, Phone, Search, Star, ShieldOff, ShieldCheck, Wallet, X } from 'lucide-react'
 import { useAdmin } from '../context/AdminContext'
 import { rpc, supabase, must } from '../lib/supabase'
 import { useLoad, useRealtime } from '../lib/hooks'
@@ -54,6 +54,7 @@ export default function Runners() {
               <div className="row small" style={{ marginTop: 14, justifyContent: 'space-between' }}>
                 <span className="muted">{r.delivery_method}</span>
                 <span><b className="num">{r.deliveries_count}</b> <span className="muted">deliveries</span></span>
+                {r.ratings_count > 0 && <Rating value={r.rating} count={r.ratings_count} />}
                 <span style={{ color: Number(r.balance) > 0 ? 'var(--coral)' : 'var(--muted)', fontWeight: 700 }}>{ghs(r.balance)} owed</span>
               </div>
             </motion.div>
@@ -65,6 +66,14 @@ export default function Runners() {
   )
 }
 
+function Rating({ value, count }) {
+  return (
+    <span className="row" style={{ gap: 4 }} title={`${count} rating${count === 1 ? '' : 's'}`}>
+      <Star size={14} fill="#f0a92e" color="#f0a92e" /><b className="num">{Number(value).toFixed(1)}</b><span className="muted">({count})</span>
+    </span>
+  )
+}
+
 function RunnerDrawer({ runner, onClose, onChanged, limit }) {
   const toast = useToast()
   const [asking, setAsking] = useState(null) // 'rejected' | 'suspended'
@@ -73,6 +82,12 @@ function RunnerDrawer({ runner, onClose, onChanged, limit }) {
   const ledger = useLoad(async () => runner
     ? must(await supabase.from('runner_ledger').select('id, kind, amount, note, created_at').eq('runner_id', runner.id).order('created_at', { ascending: false }).limit(50))
     : [], [runner?.id])
+
+  const ratings = useLoad(async () => runner
+    ? must(await supabase.from('order_ratings').select('order_id, runner_id, stars, comment, created_at').eq('runner_id', runner.id).order('created_at', { ascending: false }).limit(30))
+    : [], [runner?.id])
+
+  const said = (ratings.data ?? []).filter((x) => x.runner_id === runner?.id)
 
   const review = async (status, reason) => {
     await rpc('review_runner', { p_runner_id: runner.id, p_status: status, p_reason: reason ?? null })
@@ -114,6 +129,7 @@ function RunnerDrawer({ runner, onClose, onChanged, limit }) {
             <dt>Student ID</dt><dd>{runner.student_id || '—'}</dd>
             <dt>Gets around</dt><dd style={{ textTransform: 'capitalize' }}>{runner.delivery_method}</dd>
             <dt>Deliveries</dt><dd>{runner.deliveries_count}</dd>
+            <dt>Rating</dt><dd>{runner.ratings_count > 0 ? <Rating value={runner.rating} count={runner.ratings_count} /> : 'No ratings yet'}</dd>
             <dt>Applied</dt><dd>{dateTime(runner.created_at)}</dd>
           </dl>
 
@@ -132,6 +148,23 @@ function RunnerDrawer({ runner, onClose, onChanged, limit }) {
               <Button size="sm" disabled={!Number(amount) || note.trim().length < 3} onClick={adjust}>Record</Button>
             </div>
           </div>
+
+          {said.length > 0 && (
+            <div>
+              <h3 style={{ marginBottom: 8 }}>What customers said</h3>
+              {said.map((x) => (
+                <div key={x.order_id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line-soft)' }}>
+                  <div className="spread">
+                    <span className="row" style={{ gap: 2 }} role="img" aria-label={`${x.stars} out of 5 stars`}>
+                      {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={15} color="#f0a92e" fill={n <= x.stars ? '#f0a92e' : 'none'} />)}
+                    </span>
+                    <span className="small muted">{dateTime(x.created_at)}</span>
+                  </div>
+                  {x.comment && <div style={{ marginTop: 4 }}>{x.comment}</div>}
+                </div>
+              ))}
+            </div>
+          )}
 
           <div>
             <h3 style={{ marginBottom: 8 }}>Ledger</h3>

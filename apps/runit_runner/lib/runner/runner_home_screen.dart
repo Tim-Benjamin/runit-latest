@@ -90,7 +90,7 @@ class _RunnerHomeScreenState extends ConsumerState<RunnerHomeScreen> {
     final target = !_online;
     if (target && (ref.read(myWalletProvider).value?.locked ?? false)) {
       // Over the commission limit: pay first, then try again.
-      HapticFeedback.heavyImpact();
+      HapticFeedback.heavyImpact().ignore();
       final paid = await showPayCommission(context);
       if (!paid || !mounted) return;
     }
@@ -106,7 +106,7 @@ class _RunnerHomeScreenState extends ConsumerState<RunnerHomeScreen> {
       _busy = true;
       _online = target; // optimistic
     });
-    HapticFeedback.mediumImpact();
+    HapticFeedback.mediumImpact().ignore();
     try {
       final result = await ref.read(runitRepositoryProvider).setOnline(target);
       if (!mounted) return;
@@ -279,7 +279,7 @@ class _RunnerHomeScreenState extends ConsumerState<RunnerHomeScreen> {
               ),
               const SizedBox(height: Space.md),
               if (!_online)
-                _Hint(icon: Icons.power_settings_new_rounded, text: 'Go online to see and take open orders.')
+                const _Hint(icon: Icons.power_settings_new_rounded, text: 'Go online to see and take open orders.')
               else if (feed.isEmpty)
                 const _Hint(icon: Icons.hourglass_empty_rounded, text: 'No open orders right now. We’ll ring you.')
               else

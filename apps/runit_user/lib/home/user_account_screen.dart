@@ -48,7 +48,7 @@ class UserAccountScreen extends ConsumerWidget {
                   child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
                 ),
                 confirmDismiss: (_) async {
-                  HapticFeedback.mediumImpact();
+                  HapticFeedback.mediumImpact().ignore();
                   try {
                     await ref.read(placesRepositoryProvider).deleteSavedPlace(place.id);
                     return true;

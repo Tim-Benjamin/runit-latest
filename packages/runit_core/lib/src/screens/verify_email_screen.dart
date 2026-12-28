@@ -53,7 +53,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
     try {
       await ref.read(authRepositoryProvider).verifySignUpCode(email: widget.email, code: code);
       _otp.currentState?.accept();
-      HapticFeedback.mediumImpact();
+      HapticFeedback.mediumImpact().ignore();
       await Future<void>.delayed(const Duration(milliseconds: 900));
       if (mounted) widget.onVerified();
     } catch (e) {
@@ -79,7 +79,7 @@ class _VerifyEmailScreenState extends ConsumerState<VerifyEmailScreen> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
 
     return Scaffold(
       body: SafeArea(

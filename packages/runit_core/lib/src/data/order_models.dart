@@ -4,8 +4,8 @@ import '../theme/runit_colors.dart';
 import 'models.dart';
 
 double? _d(Object? v) => switch (v) {
-      num n => n.toDouble(),
-      String s => double.tryParse(s),
+      final num n => n.toDouble(),
+      final String s => double.tryParse(s),
       _ => null,
     };
 
@@ -138,6 +138,7 @@ class RunitOrder {
     this.commission,
     this.cancelReason,
     this.acceptedAt,
+    this.buyingAt,
     this.pickedUpAt,
     this.arrivedAt,
     this.deliveredAt,
@@ -170,6 +171,7 @@ class RunitOrder {
         cancelReason: j['cancel_reason'] as String?,
         createdAt: _t(j['created_at']) ?? DateTime.now(),
         acceptedAt: _t(j['accepted_at']),
+        buyingAt: _t(j['buying_at']),
         pickedUpAt: _t(j['picked_up_at']),
         arrivedAt: _t(j['arrived_at']),
         deliveredAt: _t(j['delivered_at']),
@@ -203,6 +205,8 @@ class RunitOrder {
   final String? cancelReason;
   final DateTime createdAt;
   final DateTime? acceptedAt;
+  /// The runner has started buying: the customer can't cancel any more.
+  final DateTime? buyingAt;
   final DateTime? pickedUpAt;
   final DateTime? arrivedAt;
   final DateTime? deliveredAt;
@@ -211,6 +215,9 @@ class RunitOrder {
 
   /// What the customer hands over in cash: items + delivery fee.
   double get amountDue => (itemCost ?? itemBudget) + agreedFee;
+
+  bool get canCustomerCancel =>
+      status == OrderStatus.pending || (status == OrderStatus.accepted && buyingAt == null);
 
   bool get hasPickupPoint => pickupLat != null && pickupLng != null;
 
@@ -303,6 +310,8 @@ class CounterOffer {
     required this.counterFee,
     required this.deliveryMethod,
     required this.deliveriesCount,
+    this.rating,
+    this.ratingsCount = 0,
   });
 
   factory CounterOffer.fromJson(Map<String, dynamic> j) => CounterOffer(
@@ -311,6 +320,8 @@ class CounterOffer {
         counterFee: _d(j['counter_fee']) ?? 0,
         deliveryMethod: DeliveryMethod.parse(j['delivery_method']),
         deliveriesCount: (j['deliveries_count'] as num?)?.toInt() ?? 0,
+        rating: _d(j['rating']),
+        ratingsCount: (j['ratings_count'] as num?)?.toInt() ?? 0,
       );
 
   final String runnerId;
@@ -318,6 +329,8 @@ class CounterOffer {
   final double counterFee;
   final DeliveryMethod deliveryMethod;
   final int deliveriesCount;
+  final double? rating;
+  final int ratingsCount;
 }
 
 @immutable
@@ -329,6 +342,8 @@ class OrderContact {
     this.avatarUrl,
     this.deliveryMethod,
     this.deliveriesCount,
+    this.rating,
+    this.ratingsCount = 0,
   });
 
   factory OrderContact.fromJson(Map<String, dynamic> j) => OrderContact(
@@ -339,6 +354,8 @@ class OrderContact {
         deliveryMethod:
             j['delivery_method'] == null ? null : DeliveryMethod.parse(j['delivery_method']),
         deliveriesCount: (j['deliveries_count'] as num?)?.toInt(),
+        rating: _d(j['rating']),
+        ratingsCount: (j['ratings_count'] as num?)?.toInt() ?? 0,
       );
 
   final String role;
@@ -347,11 +364,37 @@ class OrderContact {
   final String? avatarUrl;
   final DeliveryMethod? deliveryMethod;
   final int? deliveriesCount;
+  final double? rating;
+  final int ratingsCount;
 
   String get firstName {
     final f = fullName.trim().split(RegExp(r'\s+')).first;
     return f.isEmpty ? (role == 'runner' ? 'Your runner' : 'Customer') : f;
   }
+}
+
+/// Phone numbers at either end of a Pickup & drop. The database only returns
+/// them to the customer, and to the assigned runner during the delivery.
+@immutable
+class ParcelPhones {
+  const ParcelPhones({this.sender, this.recipient});
+
+  final String? sender;
+  final String? recipient;
+}
+
+/// The rating a customer gave for one delivery.
+@immutable
+class OrderRating {
+  const OrderRating({required this.stars, this.comment});
+
+  factory OrderRating.fromJson(Map<String, dynamic> j) => OrderRating(
+        stars: (j['stars'] as num?)?.toInt() ?? 0,
+        comment: j['comment'] as String?,
+      );
+
+  final int stars;
+  final String? comment;
 }
 
 @immutable

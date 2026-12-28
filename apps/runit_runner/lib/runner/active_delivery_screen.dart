@@ -35,11 +35,20 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
     }
     try {
       final updated = await ref.read(ordersRepositoryProvider).advance(order.id, itemCost: itemCost);
-      HapticFeedback.mediumImpact();
+      HapticFeedback.mediumImpact().ignore();
       if (updated.status == OrderStatus.delivered && mounted) {
         final size = MediaQuery.sizeOf(context);
         ParticleBurst.show(context, Offset(size.width / 2, size.height * 0.35), count: 44, power: 1.7);
       }
+    } catch (e) {
+      _snack(friendlyError(e));
+      rethrow;
+    }
+  }
+
+  Future<void> _startBuying(RunitOrder order) async {
+    try {
+      await ref.read(ordersRepositoryProvider).startBuying(order.id);
     } catch (e) {
       _snack(friendlyError(e));
       rethrow;
@@ -132,6 +141,10 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
             final contact = ref.watch(orderContactProvider(order.id)).value;
             final phone = contact?.phone;
             final done = order.status == OrderStatus.delivered;
+            // Parcel contacts, only while this delivery is running.
+            final parcel = order.category == OrderCategory.parcel && order.status.isInProgress
+                ? ref.watch(parcelPhonesProvider(order.id)).value
+                : null;
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, Space.xxl),
@@ -180,7 +193,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                           label: order.category.form.pickupTitle,
                           value: order.pickupName ?? 'Your choice of place',
                           contactName: order.details['sender_name'] as String?,
-                          contactPhone: order.senderPhone,
+                          contactPhone: parcel?.sender,
                           onDirections: order.hasPickupPoint
                               ? () => Launch.directions(order.pickupLat!, order.pickupLng!)
                               : null,
@@ -192,7 +205,7 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                           label: 'Deliver to',
                           value: [order.dropoffLabel, if (order.dropoffNote != null) order.dropoffNote!].join(' · '),
                           contactName: order.details['recipient_name'] as String?,
-                          contactPhone: order.recipientPhone,
+                          contactPhone: parcel?.recipient,
                           onDirections: () => Launch.directions(order.dropoffLat, order.dropoffLng),
                         ),
                       ],
@@ -282,6 +295,34 @@ class _ActiveDeliveryScreenState extends ConsumerState<ActiveDeliveryScreen> {
                   ),
                 ),
                 const SizedBox(height: Space.xl),
+
+                // Before spending money: lock the order so it can't be cancelled.
+                if (order.status == OrderStatus.accepted && order.category.buysItems) ...[
+                  if (order.buyingAt == null) ...[
+                    RunitButton(
+                      label: 'I’m buying now',
+                      icon: const Icon(Icons.shopping_cart_checkout_rounded),
+                      onPressed: () => _startBuying(order),
+                    ),
+                    const SizedBox(height: Space.sm),
+                    Text(
+                      'Tap this before you pay. The customer can’t cancel after that.',
+                      textAlign: TextAlign.center,
+                      style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                    ),
+                  ] else
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.lock_outline_rounded, size: 18, color: scheme.primary),
+                        const SizedBox(width: Space.sm),
+                        Flexible(
+                          child: Text('You’re buying. The customer can’t cancel now.', style: text.bodyMedium),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: Space.lg),
+                ],
 
                 // The one action for this step.
                 if (!done && order.status.isInProgress)

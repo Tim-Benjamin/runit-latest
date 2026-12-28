@@ -131,7 +131,7 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> with TickerPr
   }
 
   Future<void> _useMyLocation() async {
-    HapticFeedback.lightImpact();
+    HapticFeedback.lightImpact().ignore();
     try {
       final fix = _myFix;
       final LatLng here;
@@ -371,7 +371,7 @@ class _MapPickerScreenState extends ConsumerState<MapPickerScreen> with TickerPr
                         switchInCurve: MotionTokens.emphasizedCurve,
                         transitionBuilder: (child, a) => FadeTransition(
                           opacity: a,
-                          child: SizeTransition(sizeFactor: a, axisAlignment: -1, child: child),
+                          child: SizeTransition(sizeFactor: a, alignment: Alignment.topLeft, child: child),
                         ),
                         child: !_searchOpen
                             ? const SizedBox(width: double.infinity, key: ValueKey('closed'))

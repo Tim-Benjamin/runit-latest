@@ -108,7 +108,7 @@ class _RunnerApplicationScreenState extends ConsumerState<RunnerApplicationScree
     final selected = _campusId ?? (campuses.isNotEmpty ? campuses.first.id : null);
     final selectedCampus = campuses.where((c) => c.id == selected).firstOrNull;
     final commission = ((selectedCampus?.commissionRate ?? 0.2) * 100).round();
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
 
     Widget section(String title, int i, Widget child) => FadeSlideIn(
           delay: step * i,

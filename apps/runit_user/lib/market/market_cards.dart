@@ -368,7 +368,7 @@ class _OpenPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(4, 3, 9, 3),
-      decoration: BoxDecoration(color: const Color(0xCC00211E), borderRadius: Corners.pill),
+      decoration: const BoxDecoration(color: Color(0xCC00211E), borderRadius: Corners.pill),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

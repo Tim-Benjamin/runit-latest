@@ -67,7 +67,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
   Future<void> _add(ShopItem item) async {
     final ok = await addToCart(context, ref, item, qty: _qty, note: _note.text);
     if (!ok) throw const ActionCancelled();
-    HapticFeedback.mediumImpact();
+    HapticFeedback.mediumImpact().ignore();
     _note.clear();
     if (mounted) setState(() => _qty = 1);
   }
@@ -93,7 +93,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
 
     final text = theme.textTheme;
     final e = watchItemEngagement(ref, item);
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
     final width = MediaQuery.sizeOf(context).width;
     final top = MediaQuery.paddingOf(context).top;
     final cart = ref.watch(cartProvider);
@@ -234,8 +234,8 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                         spacing: Space.sm,
                         runSpacing: Space.sm,
                         children: [
-                          _Fact(icon: Icons.payments_outlined, label: 'Cash on delivery'),
-                          _Fact(icon: Icons.directions_walk_rounded, label: 'Runner picks it up'),
+                          const _Fact(icon: Icons.payments_outlined, label: 'Cash on delivery'),
+                          const _Fact(icon: Icons.directions_walk_rounded, label: 'Runner picks it up'),
                           if (item.inStock)
                             const _Fact(icon: Icons.check_circle_outline_rounded, label: 'In stock', good: true),
                         ],
@@ -424,7 +424,7 @@ class _GlassButton extends StatelessWidget {
               builder: (_, s, child) => Transform.scale(scale: s, child: child),
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                decoration: BoxDecoration(color: RunitColors.mint, borderRadius: Corners.pill),
+                decoration: const BoxDecoration(color: RunitColors.mint, borderRadius: Corners.pill),
                 child: Text('$badge', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: RunitColors.cyprusInk)),
               ),
             ),

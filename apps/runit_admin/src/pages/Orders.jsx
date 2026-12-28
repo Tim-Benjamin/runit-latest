@@ -83,6 +83,17 @@ function OrderDrawer({ order, runner, onClose, onChanged }) {
     ? must(await supabase.from('order_events').select('id, kind, note, created_at').eq('order_id', order.id).order('created_at'))
     : [], [order?.id])
 
+  // Kept apart from the order so runners browsing open orders can't read them.
+  const phones = useLoad(async () => order?.category === 'parcel'
+    ? { id: order.id, ...(await rpc('order_parcel_phones', { p_order_id: order.id }))?.[0] }
+    : null, [order?.id])
+  // While the next order loads, the hook still holds the last one's answer.
+  const contact = phones.data?.id === order?.id ? phones.data : null
+  const rating = useLoad(async () => order?.status === 'delivered'
+    ? must(await supabase.from('order_ratings').select('order_id, stars, comment').eq('order_id', order.id).maybeSingle())
+    : null, [order?.id, order?.status])
+  const given = rating.data?.order_id === order?.id ? rating.data : null
+
   const raw = order?.details && typeof order.details === 'object' ? order.details : {}
   // Shop orders: one row per cart line, then the shop's phone.
   const details = order?.category === 'shop'
@@ -116,6 +127,9 @@ function OrderDrawer({ order, runner, onClose, onChanged }) {
             <FragmentKV k="Item budget" v={ghs(order.item_budget)} />
             <FragmentKV k="Items paid" v={order.item_cost != null ? ghs(order.item_cost) : '—'} />
             <FragmentKV k="Fee" v={`${ghs(order.fee ?? order.suggested_fee)}${order.fee && order.fee !== order.suggested_fee ? ` (suggested ${ghs(order.suggested_fee)})` : ''}`} />
+            {contact?.sender_phone && <FragmentKV k="Sender phone" v={contact.sender_phone} />}
+            {contact?.recipient_phone && <FragmentKV k="Recipient phone" v={contact.recipient_phone} />}
+            {given && <FragmentKV k="Rating" v={`${given.stars} of 5${given.comment ? ` · “${given.comment}”` : ''}`} />}
             <FragmentKV k="Commission" v={order.commission != null ? ghs(order.commission) : '—'} />
           </dl>
           <div className="grid halves" style={{ gap: 12 }}>

@@ -81,4 +81,20 @@ void main() {
     expect(order.detailRows.first, ('2× Jollof', 'GH₵ 60.00 · “extra shito”'));
     expect(order.detailRows.last, ('Shop phone', '0241234567'));
   });
+
+  test('customers can cancel until the runner starts buying', () {
+    RunitOrder order(String status, {String? buyingAt}) => RunitOrder.fromJson({
+          'id': 'o', 'campus_id': 'c', 'customer_id': 'u', 'category': 'food', 'status': status,
+          'buying_at': buyingAt,
+        });
+    expect(order('pending').canCustomerCancel, isTrue);
+    expect(order('accepted').canCustomerCancel, isTrue);
+    expect(order('accepted', buyingAt: '2026-12-28T10:00:00Z').canCustomerCancel, isFalse);
+    expect(order('on_the_way').canCustomerCancel, isFalse);
+  });
+
+  test('rating label', () {
+    expect(ratingLabel(null, 0), 'New runner');
+    expect(ratingLabel(4.75, 12), '★ 4.8 (12)');
+  });
 }

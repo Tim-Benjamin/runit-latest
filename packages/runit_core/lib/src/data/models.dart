@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 // Supabase tables in supabase/migrations.
 
 double? _toDouble(Object? v) => switch (v) {
-      num n => n.toDouble(),
-      String s => double.tryParse(s),
+      final num n => n.toDouble(),
+      final String s => double.tryParse(s),
       _ => null,
     };
 
@@ -140,6 +140,8 @@ class RunnerProfile {
     this.momoName,
     this.studentId,
     this.rejectionReason,
+    this.rating,
+    this.ratingsCount = 0,
   });
 
   factory RunnerProfile.fromJson(Map<String, dynamic> json) => RunnerProfile(
@@ -152,6 +154,8 @@ class RunnerProfile {
         studentId: json['student_id'] as String?,
         isOnline: json['is_online'] as bool? ?? false,
         rejectionReason: json['rejection_reason'] as String?,
+        rating: _toDouble(json['rating']),
+        ratingsCount: (json['ratings_count'] as num?)?.toInt() ?? 0,
       );
 
   final String id;
@@ -163,4 +167,6 @@ class RunnerProfile {
   final String? studentId;
   final bool isOnline;
   final String? rejectionReason;
+  final double? rating;
+  final int ratingsCount;
 }

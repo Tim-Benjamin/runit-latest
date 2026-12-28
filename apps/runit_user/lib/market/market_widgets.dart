@@ -369,7 +369,7 @@ class _LikeHeartState extends State<LikeHeart> with SingleTickerProviderStateMix
 
   Future<void> _tap() async {
     final willLike = !widget.liked;
-    HapticFeedback.lightImpact();
+    HapticFeedback.lightImpact().ignore();
     _pop.duration = Motion.of(context).essential(const Duration(milliseconds: 700));
     unawaited(_pop.forward(from: 0));
     if (willLike) {

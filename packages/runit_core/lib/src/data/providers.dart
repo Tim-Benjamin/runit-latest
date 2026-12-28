@@ -120,6 +120,16 @@ final orderContactProvider = FutureProvider.autoDispose.family<OrderContact?, St
   return ref.watch(ordersRepositoryProvider).contact(id);
 });
 
+/// Pickup & drop: phone numbers at either end.
+final parcelPhonesProvider = FutureProvider.autoDispose.family<ParcelPhones?, String>((ref, id) {
+  return ref.watch(ordersRepositoryProvider).parcelPhones(id);
+});
+
+/// Customer: the rating I gave an order (null = not yet).
+final orderRatingProvider = FutureProvider.autoDispose.family<OrderRating?, String>((ref, id) {
+  return ref.watch(ordersRepositoryProvider).rating(id);
+});
+
 /// Customer: my orders, newest first, live.
 final myOrdersProvider = StreamProvider.autoDispose<List<RunitOrder>>((ref) {
   final uid = ref.watch(currentUserIdProvider);

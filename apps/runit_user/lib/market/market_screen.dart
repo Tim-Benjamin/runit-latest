@@ -433,7 +433,7 @@ class _FeaturedCard extends ConsumerWidget {
             child: IgnorePointer(
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: Corners.pill),
+                decoration: const BoxDecoration(color: Color(0x66000000), borderRadius: Corners.pill),
                 child: EngagementRow(views: e.views, likes: e.likes, liked: e.liked, dark: true, size: 11),
               ),
             ),

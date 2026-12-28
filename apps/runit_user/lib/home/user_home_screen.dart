@@ -33,7 +33,7 @@ class UserHomeScreen extends ConsumerWidget {
     final scheme = theme.colorScheme;
     final campus = ref.watch(myCampusProvider).value;
     final active = ref.watch(myOrdersProvider).value?.where((o) => o.status.isActive).toList() ?? const [];
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
 
     return Scaffold(
       body: SafeArea(

@@ -74,7 +74,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> with TickerProviderStat
 
   Future<void> _complete() async {
     setState(() => _busy = true);
-    HapticFeedback.heavyImpact();
+    HapticFeedback.heavyImpact().ignore();
     final box = context.findRenderObject();
     if (box is RenderBox) {
       ParticleBurst.show(context, box.localToGlobal(Offset(box.size.width - _height / 2, _height / 2)));
@@ -84,7 +84,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm> with TickerProviderStat
     } on ActionCancelled {
       // fall through to reset
     } catch (_) {
-      HapticFeedback.vibrate();
+      HapticFeedback.vibrate().ignore();
     } finally {
       if (mounted) {
         setState(() => _busy = false);

@@ -7,8 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 double? _d(Object? v) => switch (v) {
-      num n => n.toDouble(),
-      String s => double.tryParse(s),
+      final num n => n.toDouble(),
+      final String s => double.tryParse(s),
       _ => null,
     };
 

@@ -2,8 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 double _d(Object? v) => switch (v) {
-      num n => n.toDouble(),
-      String s => double.tryParse(s) ?? 0,
+      final num n => n.toDouble(),
+      final String s => double.tryParse(s) ?? 0,
       _ => 0,
     };
 

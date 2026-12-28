@@ -27,6 +27,13 @@ class RunnerAccountScreen extends ConsumerWidget {
           title: 'Runner details',
           children: [
             AccountTile(
+              icon: Icons.star_outline_rounded,
+              title: 'Your rating',
+              value: runner.ratingsCount == 0
+                  ? 'No ratings yet'
+                  : ratingLabel(runner.rating, runner.ratingsCount),
+            ),
+            AccountTile(
               icon: runner.deliveryMethod.icon,
               title: 'Gets around by',
               value: runner.deliveryMethod.label,

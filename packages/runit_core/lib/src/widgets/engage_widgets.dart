@@ -175,7 +175,7 @@ class _AnnouncementBannersState extends ConsumerState<AnnouncementBanners> {
                           a: items[i],
                           inset: widget.inset,
                           onClose: () async {
-                            HapticFeedback.lightImpact();
+                            HapticFeedback.lightImpact().ignore();
                             await ref.read(announcementsRepositoryProvider).hide(items[i].id);
                             if (mounted) setState(() => _page = 0);
                           },
@@ -326,7 +326,7 @@ class _AnnouncementPopupHostState extends ConsumerState<AnnouncementPopupHost> {
       ),
     );
     _showing = false;
-    if (mounted) _maybeShow(ref.read(announcementsProvider).value);
+    if (mounted) unawaited(_maybeShow(ref.read(announcementsProvider).value));
   }
 
   @override

@@ -122,7 +122,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
   }
 
   Future<void> _pick({required bool pickup}) async {
-    HapticFeedback.selectionClick();
+    HapticFeedback.selectionClick().ignore();
     final start = (pickup ? _pickup : _drop) ?? _drop;
     final campus = ref.read(myCampusProvider).value;
     final result = await widget.onPickLocation(MapPickRequest(
@@ -218,7 +218,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
     final text = theme.textTheme;
     final scheme = theme.colorScheme;
     final motion = Motion.of(context);
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
     final quote = _quote;
     final cap = quote?.itemCap;
     final spec = _spec;

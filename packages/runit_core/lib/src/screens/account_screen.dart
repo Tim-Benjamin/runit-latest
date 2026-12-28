@@ -45,7 +45,7 @@ class AccountScreen extends ConsumerWidget {
     final kind = ref.watch(appKindProvider);
     final email = ref.watch(authSessionProvider).value?.user.email ??
         (ref.watch(supabaseReadyProvider) ? ref.read(authRepositoryProvider).session?.user.email : null);
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
 
     return Scaffold(
       body: SafeArea(

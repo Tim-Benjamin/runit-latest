@@ -99,7 +99,7 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
       rethrow;
     }
     _otp.currentState?.accept();
-    HapticFeedback.mediumImpact();
+    HapticFeedback.mediumImpact().ignore();
     Future<void>.delayed(const Duration(milliseconds: 1050), () {
       if (mounted) widget.onDone();
     });

@@ -99,7 +99,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Future<void> _pickDrop() async {
-    HapticFeedback.selectionClick();
+    HapticFeedback.selectionClick().ignore();
     final campus = ref.read(myCampusProvider).value;
     final result = await widget.onPickLocation(MapPickRequest(
       title: 'Search delivery place',
@@ -315,7 +315,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                           if (overCap) ...[
                             const SizedBox(height: Space.md),
                             Text(
-                              'This cart is above your limit of ${ghs(quote!.itemCap)} for now. Remove something, or complete a few orders to raise it.',
+                              'This cart is above your limit of ${ghs(quote.itemCap)} for now. Remove something, or complete a few orders to raise it.',
                               style: text.bodySmall?.copyWith(color: RunitColors.coral, fontWeight: FontWeight.w700),
                             ),
                           ],
@@ -362,7 +362,7 @@ class _CartLineTile extends StatelessWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: Space.xl),
-        decoration: BoxDecoration(color: RunitColors.coral, borderRadius: Corners.card),
+        decoration: const BoxDecoration(color: RunitColors.coral, borderRadius: Corners.card),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
       child: Padding(

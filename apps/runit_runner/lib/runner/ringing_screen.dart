@@ -151,7 +151,7 @@ class _RingingScreenState extends ConsumerState<RingingScreen> with TickerProvid
     }
 
     final expires = offer?.expiresAt;
-    final total = 20.0;
+    const total = 20.0;
     final left = expires == null
         ? total
         : (expires.difference(DateTime.now()).inMilliseconds / 1000).clamp(0.0, total);

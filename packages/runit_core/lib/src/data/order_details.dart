@@ -429,8 +429,4 @@ extension RunitOrderDetails on RunitOrder {
       ];
 
   String? get shopPhone => details['shop_phone'] as String?;
-
-  /// Parcel contacts at either end, when the customer named someone else.
-  String? get senderPhone => details['sender_phone'] as String?;
-  String? get recipientPhone => details['recipient_phone'] as String?;
 }

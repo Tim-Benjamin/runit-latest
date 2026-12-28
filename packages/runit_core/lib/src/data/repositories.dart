@@ -49,7 +49,7 @@ class AuthRepository {
   /// Shows Google's account picker, then exchanges the ID token with
   /// Supabase. Throws [ActionCancelled] if the user backs out.
   Future<void> signInWithGoogle() async {
-    final webClientId = Env.googleWebClientId;
+    const webClientId = Env.googleWebClientId;
     if (webClientId.isEmpty) {
       throw StateError(
         'Google sign-in isn’t set up yet. Add GOOGLE_WEB_CLIENT_ID to env.json.',

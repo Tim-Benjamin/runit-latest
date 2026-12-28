@@ -152,4 +152,10 @@ ok(r.rows?.length === 1, 'announcements: other campuses don’t see UCC ones')
 r = await as(A, 'select title from announcements')
 ok(r.rows?.length === 4, 'announcements: admins see drafts and scheduled too')
 
+// ── Boost limit ──
+for (const [n, fine] of [[10000000, true], [10000001, false], [-1, false]]) {
+  const e = await db.query('update stories set boost_likes = $1, boost_views = $1', [n]).then(() => null, (x) => x.message)
+  ok(fine ? !e : !!e, `boost: ${n} is ${fine ? 'accepted' : 'refused'}`)
+}
+
 process.exit(done() ? 1 : 0)

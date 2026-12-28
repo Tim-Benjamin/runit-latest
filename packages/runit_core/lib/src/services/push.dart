@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -256,6 +255,8 @@ abstract final class RunitPush {
   }
 
   // ── Device tokens ────────────────────────────────────────────────────────
+  // Lives as long as the app does.
+  // ignore: cancel_subscriptions
   static StreamSubscription<String>? _refresh;
   static String? _token;
 

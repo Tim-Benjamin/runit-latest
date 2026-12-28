@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:runit_core/runit_core.dart';
 
 import 'live_tracking_map.dart';
+import 'rate_runner_card.dart';
 
 /// Live view of one order. Everything updates through Supabase Realtime:
 /// searching (radar + counter-offers) → runner on the job (timeline, call)
@@ -271,7 +272,8 @@ class _CounterCard extends StatelessWidget {
                   children: [
                     Text(counter.firstName, style: text.titleMedium),
                     Text(
-                      '${counter.deliveryMethod.label} · ${counter.deliveriesCount} deliveries',
+                      '${ratingLabel(counter.rating, counter.ratingsCount)} · ${counter.deliveryMethod.label} · '
+                      '${counter.deliveriesCount} deliveries',
                       style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                     ),
                   ],
@@ -315,12 +317,14 @@ class _InProgress extends ConsumerWidget {
           ),
           child: Text(
             switch (order.status) {
+              OrderStatus.accepted when order.buyingAt != null =>
+                '${contact?.firstName ?? 'Your runner'} is buying your items',
               OrderStatus.accepted => '${contact?.firstName ?? 'Your runner'} is on it',
               OrderStatus.onTheWay => 'Picked up, heading to you',
               OrderStatus.arrived => '${contact?.firstName ?? 'Your runner'} is outside',
               _ => order.status.label,
             },
-            key: ValueKey(order.status),
+            key: ValueKey((order.status, order.buyingAt != null)),
             style: text.headlineMedium,
           ),
         ),
@@ -332,13 +336,21 @@ class _InProgress extends ConsumerWidget {
         OrderStatusTimeline(order: order),
         const SizedBox(height: Space.md),
         _OrderSummary(order: order),
-        if (order.status == OrderStatus.accepted) ...[
+        if (order.canCustomerCancel) ...[
           const SizedBox(height: Space.lg),
           RunitButton(
             label: 'Cancel order',
             variant: RunitButtonVariant.ghost,
             burst: false,
             onPressed: onCancel,
+          ),
+        ] else if (order.status == OrderStatus.accepted) ...[
+          const SizedBox(height: Space.lg),
+          Text(
+            'Your runner is paying for your items, so this order can’t be cancelled now. '
+            'Call them if something is wrong.',
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ],
       ],
@@ -377,6 +389,7 @@ class _RunnerCard extends StatelessWidget {
                 Text(contact.fullName, style: text.titleMedium?.copyWith(color: RunitColors.sand)),
                 Text(
                   [
+                    ratingLabel(contact.rating, contact.ratingsCount),
                     if (contact.deliveryMethod != null) contact.deliveryMethod!.label,
                     if (contact.deliveriesCount != null) '${contact.deliveriesCount} deliveries',
                   ].join(' · '),
@@ -439,6 +452,8 @@ class _Delivered extends StatelessWidget {
         const SizedBox(height: Space.xs),
         Text('Enjoy. Thanks for using RunIt.', style: text.bodyLarge, textAlign: TextAlign.center),
         const SizedBox(height: Space.xl),
+        RateRunnerCard(order: order),
+        const SizedBox(height: Space.md),
         _OrderSummary(order: order),
         const SizedBox(height: Space.xl),
         RunitButton(label: 'Done', onPressed: onDone),

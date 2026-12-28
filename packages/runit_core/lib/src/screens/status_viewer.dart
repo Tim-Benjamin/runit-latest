@@ -300,7 +300,7 @@ class _RingPlayerState extends ConsumerState<_RingPlayer> with SingleTickerProvi
     _progress.value = 0;
     final old = _video;
     _video = null;
-    old?.dispose();
+    old?.dispose().ignore();
     setState(() {
       _ready = false;
       _failed = false;
@@ -382,7 +382,7 @@ class _RingPlayerState extends ConsumerState<_RingPlayer> with SingleTickerProvi
 
   Future<void> _like({Offset? at}) async {
     final s = _story;
-    HapticFeedback.mediumImpact();
+    HapticFeedback.mediumImpact().ignore();
     if (at != null) {
       setState(() {
         _heartAt = at;

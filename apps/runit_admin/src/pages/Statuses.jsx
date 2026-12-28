@@ -6,6 +6,7 @@ import { supabase, must } from '../lib/supabase'
 import { useLoad, useRealtime } from '../lib/hooks'
 import { uploadMedia, videoThumbnail } from '../lib/upload'
 import { ago, compact } from '../lib/format'
+import { MAX_BOOST, readBoost } from '../lib/boost'
 import { Avatar, Button, CountUp, Empty, Field, Modal, Page, Seg, useToast } from '../components/ui'
 import Upload from '../components/Upload'
 
@@ -45,6 +46,9 @@ export default function Statuses() {
     if (form.kind === 'text' && !form.body.trim()) throw new Error('Write something for the text status')
     if (form.kind !== 'text' && !file) throw new Error(`Choose a ${form.kind === 'video' ? 'video' : 'photo'}`)
     if (file && file.size > 50 * 1024 * 1024) throw new Error('Files must be under 50 MB')
+    // Before uploading, so a wrong number doesn't leave unused files behind.
+    const boost_views = readBoost(form.boost_views, 'Extra views')
+    const boost_likes = readBoost(form.boost_likes, 'Extra likes')
     const folder = `stories/${form.everywhere ? 'all' : campus.code}`
     let media_url = null, thumb_url = null
     if (file) {
@@ -69,8 +73,7 @@ export default function Statuses() {
       sort_order: (live.filter((s) => s.group_title === form.group_title).length + 1) * 10,
       starts_at: starts.toISOString(),
       expires_at: new Date(starts.getTime() + form.hours * 3600 * 1000).toISOString(),
-      boost_views: Number(form.boost_views) || 0,
-      boost_likes: Number(form.boost_likes) || 0,
+      boost_views, boost_likes,
       created_by: session.user.id,
     }))
     toast('Status is live')
@@ -174,8 +177,8 @@ export default function Statuses() {
           <div className="card card-pad" style={{ background: 'var(--sand)' }}>
             <div className="row" style={{ marginBottom: 10 }}><Rocket size={16} color="var(--cyprus)" /><b>Boost</b><span className="small muted">Added on top of real views and likes</span></div>
             <div className="form-grid">
-              <Field label="Extra views"><input className="input num" type="number" min="0" value={form.boost_views} onChange={set('boost_views')} /></Field>
-              <Field label="Extra likes"><input className="input num" type="number" min="0" value={form.boost_likes} onChange={set('boost_likes')} /></Field>
+              <Field label="Extra views" hint="Up to 10,000,000"><input className="input num" type="number" min="0" max={MAX_BOOST} step="1" value={form.boost_views} onChange={set('boost_views')} /></Field>
+              <Field label="Extra likes" hint="Up to 10,000,000"><input className="input num" type="number" min="0" max={MAX_BOOST} step="1" value={form.boost_likes} onChange={set('boost_likes')} /></Field>
             </div>
           </div>
 
@@ -247,7 +250,9 @@ function StoryCard({ story: s, onViewers, onChanged }) {
   const ended = new Date(s.expires_at) <= Date.now()
 
   const save = async () => {
-    must(await supabase.from('stories').update({ boost_views: Number(bv) || 0, boost_likes: Number(bl) || 0 }).eq('id', s.id))
+    must(await supabase.from('stories').update({
+      boost_views: readBoost(bv, 'Boost views'), boost_likes: readBoost(bl, 'Boost likes'),
+    }).eq('id', s.id))
     toast('Boost updated'); onChanged()
   }
   const end = async () => { must(await supabase.from('stories').update({ expires_at: new Date(Date.now() + 1000).toISOString() }).eq('id', s.id)); toast('Status ended'); onChanged() }

@@ -61,7 +61,7 @@ class _RunnerStatusScreenState extends ConsumerState<RunnerStatusScreen> {
         .value
         ?.where((c) => c.id == r.campusId)
         .firstOrNull;
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
 
     final (IconData icon, Color color, String title, String body) = switch (r.status) {
       RunnerStatus.rejected => (

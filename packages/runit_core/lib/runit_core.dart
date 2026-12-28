@@ -48,6 +48,7 @@ export 'src/widgets/otp_input.dart';
 export 'src/widgets/particle_burst.dart';
 export 'src/widgets/pill_nav.dart';
 export 'src/widgets/pressable_scale.dart';
+export 'src/widgets/rating_stars.dart';
 export 'src/widgets/runit_button.dart';
 export 'src/widgets/runit_map.dart';
 export 'src/widgets/runit_text_field.dart';

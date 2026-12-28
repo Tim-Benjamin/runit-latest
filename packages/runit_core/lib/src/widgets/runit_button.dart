@@ -177,7 +177,7 @@ class _RunitButtonState extends State<RunitButton>
       await result;
       if (!mounted) return;
       setState(() => _phase = _Phase.success);
-      HapticFeedback.mediumImpact();
+      HapticFeedback.mediumImpact().ignore();
       unawaited(_check.forward(from: 0));
       if (widget.burst) {
         ParticleBurst.show(context, center, count: 26, power: 1.35);
@@ -188,7 +188,7 @@ class _RunitButtonState extends State<RunitButton>
     } catch (_) {
       if (!mounted) return;
       setState(() => _phase = _Phase.error);
-      HapticFeedback.heavyImpact();
+      HapticFeedback.heavyImpact().ignore();
       unawaited(_shake.forward(from: 0));
       await Future<void>.delayed(const Duration(milliseconds: 800));
     } finally {

@@ -74,6 +74,22 @@ class OrdersRepository {
     await _db.rpc<dynamic>('cancel_order', params: {'p_order_id': orderId, 'p_reason': reason});
   }
 
+  /// Rates the runner of a delivered order (once).
+  Future<void> rate(String orderId, int stars, {String? comment}) async {
+    await _db.rpc<dynamic>('rate_runner', params: {
+      'p_order_id': orderId,
+      'p_stars': stars,
+      'p_comment': comment,
+    });
+  }
+
+  /// The rating I gave this order, if any.
+  Future<OrderRating?> rating(String orderId) async {
+    final row =
+        await _db.from('order_ratings').select('stars, comment').eq('order_id', orderId).maybeSingle();
+    return row == null ? null : OrderRating.fromJson(row);
+  }
+
   /// Keeps dispatch moving while the customer waits (works even without pg_cron).
   Future<void> nudge(String orderId) async {
     await _db.rpc<dynamic>('nudge_order', params: {'p_order_id': orderId});
@@ -84,6 +100,18 @@ class OrdersRepository {
     final data = await _db.rpc<dynamic>('order_contact', params: {'p_order_id': orderId});
     if (data is! List || data.isEmpty) return null;
     return OrderContact.fromJson(Map<String, dynamic>.from(data.first as Map));
+  }
+
+  /// Pickup & drop: who to call at each end (null when there's no one, or
+  /// when you're not allowed to see them).
+  Future<ParcelPhones?> parcelPhones(String orderId) async {
+    final data = await _db.rpc<dynamic>('order_parcel_phones', params: {'p_order_id': orderId});
+    if (data is! List || data.isEmpty) return null;
+    final row = data.first as Map;
+    return ParcelPhones(
+      sender: row['sender_phone'] as String?,
+      recipient: row['recipient_phone'] as String?,
+    );
   }
 
   Stream<RunitOrder?> watchOrder(String orderId) => _db
@@ -136,6 +164,11 @@ class OrdersRepository {
 
   Future<void> decline(String orderId) async {
     await _db.rpc<dynamic>('decline_offer', params: {'p_order_id': orderId});
+  }
+
+  /// Tells the customer I'm buying now; they can't cancel after this.
+  Future<void> startBuying(String orderId) async {
+    await _db.rpc<dynamic>('start_buying', params: {'p_order_id': orderId});
   }
 
   /// accepted → on_the_way (needs [itemCost]) → arrived → delivered.

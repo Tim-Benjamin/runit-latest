@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node identity.test.mjs && node orders.test.mjs && node details_places.test.mjs && node wallet_push.test.mjs && node admin_stories.test.mjs && node marketplace.test.mjs && node contact_privacy.test.mjs"
+    "test": "node identity.test.mjs && node orders.test.mjs && node details_places.test.mjs && node wallet_push.test.mjs && node admin_stories.test.mjs && node marketplace.test.mjs && node contact_privacy.test.mjs && node buying_ratings.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.10",

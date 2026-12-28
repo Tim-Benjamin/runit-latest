@@ -10,6 +10,7 @@ import { supabase, must } from '../lib/supabase'
 import { useDebounced, useLoad, useRealtime } from '../lib/hooks'
 import { uploadMedia } from '../lib/upload'
 import { compact, ghs } from '../lib/format'
+import { readBoost } from '../lib/boost'
 import { Badge, Button, CountUp, Drawer, Empty, Field, Page, Seg, Stat, Switch, useToast } from '../components/ui'
 import { Tiles } from '../components/maps'
 
@@ -182,13 +183,15 @@ function ShopEditor({ shop, onClose, onSaved }) {
     const phone = f.phone?.replace(/[\s-]/g, '') || null
     if (phone && !/^\+?[0-9]{9,15}$/.test(phone)) throw new Error('Phone should be digits only, e.g. 0241234567')
     for (const file of [logo, cover]) if (file && file.size > MAX_MB * 1024 * 1024) throw new Error(`Photos must be under ${MAX_MB} MB`)
+    const boost_views = readBoost(f.boost_views, 'Extra views')
+    const boost_likes = readBoost(f.boost_likes, 'Extra likes')
     const folder = `shops/${campus.code}`
     const row = {
       campus_id: campus.id, name: f.name.trim(), kind: f.kind, tagline: f.tagline?.trim() || null,
       description: f.description?.trim() || null, phone, location_label: f.location_label?.trim() || null,
       hours: f.hours?.trim() || null, lat: f.lat, lng: f.lng, is_open: f.is_open, is_active: f.is_active,
       is_featured: f.is_featured, sort_order: Number(f.sort_order) || 0,
-      boost_views: Number(f.boost_views) || 0, boost_likes: Number(f.boost_likes) || 0,
+      boost_views, boost_likes,
       logo_url: logo ? await uploadMedia(logo, folder) : f.logo_url,
       cover_url: cover ? await uploadMedia(cover, folder) : f.cover_url,
     }
@@ -405,6 +408,8 @@ function ItemEditor({ item, shop, onClose, onSaved }) {
     const was = num(f.compare_at_price)
     if (was != null && was <= price) throw new Error('The old price must be higher than the price')
     for (const p of photos) if (p.file && p.file.size > MAX_MB * 1024 * 1024) throw new Error(`Each photo must be under ${MAX_MB} MB`)
+    const boost_views = readBoost(f.boost_views, 'Extra views')
+    const boost_likes = readBoost(f.boost_likes, 'Extra likes')
     const fresh = photos.filter((p) => p.file)
     let done = 0
     setProgress(fresh.length ? 0 : null)
@@ -417,7 +422,7 @@ function ItemEditor({ item, shop, onClose, onSaved }) {
     const row = {
       shop_id: shop.id, name: f.name.trim(), description: f.description?.trim() || null, price, compare_at_price: was,
       unit: f.unit?.trim() || null, images, in_stock: f.in_stock, is_active: f.is_active, is_featured: f.is_featured,
-      sort_order: Number(f.sort_order) || 0, boost_views: Number(f.boost_views) || 0, boost_likes: Number(f.boost_likes) || 0,
+      sort_order: Number(f.sort_order) || 0, boost_views, boost_likes,
     }
     if (f.id) must(await supabase.from('shop_items').update(row).eq('id', f.id))
     else must(await supabase.from('shop_items').insert(row))

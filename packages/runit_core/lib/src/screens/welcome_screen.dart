@@ -49,7 +49,7 @@ class RunitWelcomeScreen extends StatelessWidget {
     final text = theme.textTheme;
     final isDark = theme.brightness == Brightness.dark;
     final top = isDark ? RunitColors.cyprusDeep : RunitColors.cyprus;
-    final step = MotionTokens.stagger;
+    const step = MotionTokens.stagger;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(

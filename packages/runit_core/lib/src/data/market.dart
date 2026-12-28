@@ -12,8 +12,8 @@ import 'providers.dart';
 // ════════════════════════════════════════════════════════════════════════════
 
 double _d(Object? v) => switch (v) {
-      num n => n.toDouble(),
-      String s => double.tryParse(s) ?? 0,
+      final num n => n.toDouble(),
+      final String s => double.tryParse(s) ?? 0,
       _ => 0,
     };
 

@@ -503,3 +503,17 @@ cd supabase\tests
 npm install
 npm test        # 6 suites, including marketplace
 ```
+
+---
+
+# Milestone 9: parcel privacy, buying lock, runner ratings
+
+```powershell
+npx supabase db push        # applies 20261228210000_parcel_privacy_buying_ratings.sql
+```
+* **Pickup & drop** phone numbers are no longer on the order. The assigned runner
+  sees them during the delivery (`order_parcel_phones`); admins always can.
+* **I'm buying now** (runner) calls `start_buying`. After that the customer can't
+  cancel. Giving the order back clears it, and admins can still cancel.
+* **Ratings**: customers rate once per delivered order. Runners see their average
+  only; comments are for admins.
