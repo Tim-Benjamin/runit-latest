@@ -311,8 +311,9 @@ class ItemGrid extends StatelessWidget {
             return i < cols * 3
                 ? FadeSlideIn(
                     key: ValueKey('$revealKey/${items[i].id}'),
-                    delay: MotionTokens.stagger * i,
-                    duration: MotionTokens.emphasized,
+                    delay: Duration(milliseconds: 60 * i.clamp(0, 5)),
+                    duration: const Duration(milliseconds: 420),
+                    offset: const Offset(0, 26),
                     child: card,
                   )
                 : KeyedSubtree(key: ValueKey('$revealKey/${items[i].id}'), child: card);
@@ -432,14 +433,18 @@ class AddStepper extends ConsumerWidget {
             child: SizedBox(
               width: _h,
               height: _h,
-              child: Icon(icon, size: 24, color: onTap == null ? fg.withValues(alpha: 0.4) : fg),
+              child: PressableScale(
+                pressedScale: 0.8,
+                haptics: false,
+                child: Icon(icon, size: 24, color: onTap == null ? fg.withValues(alpha: 0.4) : fg),
+              ),
             ),
           ),
         );
 
     return AnimatedContainer(
-      duration: motion.essential(const Duration(milliseconds: 340)),
-      curve: Curves.easeOutBack,
+      duration: motion.essential(MotionTokens.standard),
+      curve: const Cubic(0.2, 1.3, 0.4, 1),
       width: on ? 116 : _h,
       height: _h,
       decoration: BoxDecoration(color: bg, borderRadius: Corners.pill),
@@ -563,8 +568,8 @@ class CartBar extends ConsumerWidget {
       ignoring: cart.isEmpty,
       child: AnimatedSlide(
         offset: cart.isEmpty ? const Offset(0, 2.4) : Offset.zero,
-        duration: motion.essential(MotionTokens.emphasized),
-        curve: cart.isEmpty ? MotionTokens.exitCurve : Curves.easeOutBack,
+        duration: motion.essential(const Duration(milliseconds: 450)),
+        curve: cart.isEmpty ? MotionTokens.exitCurve : const Cubic(0.2, 1.25, 0.4, 1),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
           child: PressableScale(

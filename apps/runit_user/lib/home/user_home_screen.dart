@@ -16,7 +16,6 @@ class UserHomeScreen extends ConsumerWidget {
     required this.onOpenAccount,
     required this.onOpenMarket,
     required this.onOpenItem,
-    required this.onOpenShop,
   });
 
   final Profile profile;
@@ -25,7 +24,6 @@ class UserHomeScreen extends ConsumerWidget {
   final VoidCallback onOpenAccount;
   final VoidCallback onOpenMarket;
   final OpenItem onOpenItem;
-  final OpenShop onOpenShop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -184,25 +182,10 @@ class UserHomeScreen extends ConsumerWidget {
             // ── Categories ──
             FadeSlideIn(delay: step * 4, child: Text('Get anything', style: text.titleLarge)),
             const SizedBox(height: Space.md),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: Space.md,
-              crossAxisSpacing: Space.md,
-              childAspectRatio: 1.25,
-              children: [
-                for (final (i, c) in OrderCategory.requestable.indexed)
-                  FadeSlideIn(
-                    delay: step * (5 + i),
-                    child: _CategoryTile(category: c, onTap: () => onNewOrder(c)),
-                  ),
-              ],
-            ),
+            FadeSlideIn(delay: step * 5, child: _GetAnything(onNewOrder: onNewOrder)),
 
             // ── Marketplace teaser ──
-            _MarketTeaser(onOpenMarket: onOpenMarket, onOpenItem: onOpenItem, onOpenShop: onOpenShop),
+            _PopularNow(onOpenMarket: onOpenMarket, onOpenItem: onOpenItem),
           ],
         ),
       ),
@@ -230,69 +213,177 @@ class _Avatar extends StatelessWidget {
   }
 }
 
+/// Food first and biggest, then the rest. The cards are plain on purpose, so
+/// the drawings carry all the colour.
+class _GetAnything extends StatelessWidget {
+  const _GetAnything({required this.onNewOrder});
+
+  final ValueChanged<OrderCategory> onNewOrder;
+
+  @override
+  Widget build(BuildContext context) {
+    // Room for the words at the current text size, plus the drawing.
+    final words = 58 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    final small = words + 84;
+    Widget tile(int i, OrderCategory c, double height) => SizedBox(
+          height: height,
+          width: double.infinity,
+          child: _CategoryTile(category: c, index: i, onTap: () => onNewOrder(c)),
+        );
+
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(child: tile(0, OrderCategory.food, small * 2 + Space.md)),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                children: [
+                  tile(1, OrderCategory.groceries, small),
+                  const SizedBox(height: Space.md),
+                  tile(2, OrderCategory.gas, small),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Space.md),
+        tile(3, OrderCategory.parcel, words + 50),
+      ],
+    );
+  }
+}
+
+/// A card with its corner cut away for a round arrow button.
 class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({required this.category, required this.onTap});
+  const _CategoryTile({required this.category, required this.index, required this.onTap});
 
   final OrderCategory category;
+  final int index;
   final VoidCallback onTap;
+
+  static const _cut = 46.0;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return PressableScale(
-      child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: Corners.card,
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        child: InkWell(
-          borderRadius: Corners.card,
-          onTap: () {
-            HapticFeedback.selectionClick();
-            onTap();
+    final big = category == OrderCategory.food;
+    // The drawings land one after another, with a little bounce.
+    final wait = 0.25 + index * 0.1;
+    void open() {
+      HapticFeedback.selectionClick();
+      onTap();
+    }
+
+    final drawing = TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Motion.of(context).decorativeDuration(const Duration(milliseconds: 1100)),
+      curve: Interval(wait, wait + 0.44, curve: Curves.easeOutBack),
+      builder: (_, t, child) => Transform.scale(scale: t, alignment: Alignment.bottomCenter, child: child),
+      // Flies into the order form's header.
+      child: Hero(
+        tag: 'category-${category.name}',
+        child: CategoryArt(
+          category: category,
+          size: switch (category) {
+            OrderCategory.food => 140,
+            OrderCategory.parcel => 92,
+            _ => 76,
           },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Flies into the order form's header.
-                Hero(
-                  tag: 'category-${category.name}',
-                  child: CategoryBadge(category: category, size: 52),
-                ),
-                const SizedBox(height: Space.sm),
-                Text(category.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                Text(category.tagline,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-              ],
-            ),
-          ),
         ),
       ),
     );
+
+    return PressableScale(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Material(
+            color: scheme.surfaceContainerLow,
+            clipBehavior: Clip.antiAlias,
+            shape: CutCornerBorder(cut: _cut, side: BorderSide(color: scheme.outlineVariant)),
+            child: InkWell(
+              onTap: open,
+              child: Stack(
+                children: [
+                  switch (category) {
+                    OrderCategory.food =>
+                      Positioned(left: 0, right: 0, bottom: _cut - 8, child: Center(heightFactor: 1, child: drawing)),
+                    OrderCategory.parcel => Positioned(right: _cut + 14, bottom: 6, child: drawing),
+                    _ => Positioned(left: 12, bottom: 5, child: drawing),
+                  },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          category.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: big ? text.headlineSmall : text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        // The small cards have room for one line: shrink a
+                        // little rather than cut it off.
+                        _oneLine(
+                          !big,
+                          Text(
+                            category.tagline,
+                            maxLines: big ? 2 : 1,
+                            style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomRight,
+            child: ExcludeSemantics(
+              child: Material(
+                color: big ? scheme.primary : scheme.surfaceContainerLow,
+                shape: const CircleBorder(),
+                elevation: big ? 0 : 1.5,
+                shadowColor: const Color(0x55000000),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: open,
+                  child: SizedBox.square(
+                    dimension: _cut - 8,
+                    child: Icon(
+                      Icons.north_east_rounded,
+                      size: 18,
+                      color: big ? scheme.onPrimary : scheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
+
+  static Widget _oneLine(bool shrink, Widget line) =>
+      shrink ? FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: line) : line;
 }
 
-/// The Shop tab in short: its storefronts, then a few top picks.
-/// Same cards as the Shop tab, so an item can be added right from Home.
-class _MarketTeaser extends ConsumerWidget {
-  const _MarketTeaser({required this.onOpenMarket, required this.onOpenItem, required this.onOpenShop});
+/// A few top picks from the shops; "See all" opens the Shop tab.
+/// Same cards as there, so an item can be added right from Home.
+class _PopularNow extends ConsumerWidget {
+  const _PopularNow({required this.onOpenMarket, required this.onOpenItem});
 
   final VoidCallback onOpenMarket;
   final OpenItem onOpenItem;
-  final OpenShop onOpenShop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shops = ref.watch(marketShopsProvider((kind: null, search: null))).value ?? const <Shop>[];
     final featured =
         ref.watch(marketItemsProvider((shopId: null, kind: null, search: null, featured: true))).value ?? const <ShopItem>[];
     final popular = featured.length >= 3
@@ -300,70 +391,48 @@ class _MarketTeaser extends ConsumerWidget {
         : ref.watch(marketItemsProvider((shopId: null, kind: null, search: null, featured: false))).value ??
             const <ShopItem>[];
     final items = [...featured, ...popular.where((p) => !featured.any((f) => f.id == p.id))].take(8).toList();
-    if (shops.isEmpty && items.isEmpty) return const SizedBox.shrink();
+    if (items.isEmpty) return const SizedBox.shrink();
 
-    final text = Theme.of(context).textTheme;
     // Two side by side on a phone, like the Shop tab.
     final width = ((MediaQuery.sizeOf(context).width - Space.gutter * 2 - Space.md) / 2).clamp(150.0, 220.0);
 
-    Widget row({required double height, required int count, required IndexedWidgetBuilder card}) => SizedBox(
-          height: height,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: EdgeInsets.zero,
-            itemCount: count,
-            separatorBuilder: (_, _) => const SizedBox(width: Space.md),
-            itemBuilder: card,
-          ),
-        );
-
-    return FadeSlideIn(
-      delay: MotionTokens.stagger * 9,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: Space.xl),
-          Row(
-            children: [
-              Expanded(child: Text(shops.isEmpty ? 'Popular right now' : 'Shops on your street', style: text.titleLarge)),
-              TextButton(onPressed: onOpenMarket, child: const Text('See all')),
-            ],
-          ),
-          const SizedBox(height: Space.sm),
-          if (shops.isNotEmpty)
-            row(
-              height: StorefrontCard.heightFor(context),
-              count: shops.length.clamp(0, 6),
-              card: (_, i) => StorefrontCard(
-                key: ValueKey(shops[i].id),
-                shop: shops[i],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: Space.xl),
+        Row(
+          children: [
+            Expanded(child: Text('Popular right now', style: Theme.of(context).textTheme.titleLarge)),
+            TextButton(onPressed: onOpenMarket, child: const Text('See all')),
+          ],
+        ),
+        const SizedBox(height: Space.sm),
+        if (items.length == 1)
+          _rise(0, MenuRow(item: items.first, onOpen: onOpenItem, showShop: true))
+        else
+          SizedBox(
+            height: width + ItemCard.textHeight(context),
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
+              padding: EdgeInsets.zero,
+              itemCount: items.length,
+              separatorBuilder: (_, _) => const SizedBox(width: Space.md),
+              itemBuilder: (_, i) => SizedBox(
+                key: ValueKey(items[i].id),
                 width: width,
-                delay: MotionTokens.stagger * (9 + i.clamp(0, 3)),
-                onOpen: onOpenShop,
+                child: _rise(i, ItemCard(item: items[i], onOpen: onOpenItem)),
               ),
             ),
-          if (items.isNotEmpty) ...[
-            if (shops.isNotEmpty) ...[
-              const SizedBox(height: Space.xl),
-              Text('Popular right now', style: text.titleLarge),
-              const SizedBox(height: Space.md),
-            ],
-            if (items.length == 1)
-              MenuRow(item: items.first, onOpen: onOpenItem, showShop: true)
-            else
-              row(
-                height: width + ItemCard.textHeight(context),
-                count: items.length,
-                card: (_, i) => SizedBox(
-                  key: ValueKey(items[i].id),
-                  width: width,
-                  child: ItemCard(item: items[i], onOpen: onOpenItem),
-                ),
-              ),
-          ],
-        ],
-      ),
+          ),
+      ],
     );
   }
+
+  Widget _rise(int i, Widget card) => FadeSlideIn(
+        delay: Duration(milliseconds: 60 * i.clamp(0, 5)),
+        duration: const Duration(milliseconds: 420),
+        offset: const Offset(0, 26),
+        child: card,
+      );
 }

@@ -60,6 +60,8 @@ class _FloatingPillNavState extends State<FloatingPillNav> with SingleTickerProv
   late final AnimationController _move = AnimationController(vsync: this, value: 1);
   late int _from = widget.index;
 
+  static const _spring = Cubic(0.2, 1.25, 0.4, 1);
+
   @override
   void didUpdateWidget(FloatingPillNav old) {
     super.didUpdateWidget(old);
@@ -164,10 +166,10 @@ class _FloatingPillNavState extends State<FloatingPillNav> with SingleTickerProv
           if (action != null)
             TweenAnimationBuilder<double>(
               tween: Tween<double>(end: widget.showAction ? 1 : 0),
-              duration: motion.essential(MotionTokens.emphasized),
-              curve: MotionTokens.emphasizedCurve,
+              duration: motion.essential(const Duration(milliseconds: 450)),
+              // The pill makes room while the button springs up from below.
               builder: (_, v, child) => SizedBox(
-                width: (FloatingPillNav.height + Space.sm) * v,
+                width: (FloatingPillNav.height + Space.sm) * MotionTokens.emphasizedCurve.transform(v),
                 height: FloatingPillNav.height,
                 child: OverflowBox(
                   alignment: Alignment.centerRight,
@@ -177,7 +179,10 @@ class _FloatingPillNavState extends State<FloatingPillNav> with SingleTickerProv
                     ignoring: !widget.showAction,
                     child: ExcludeSemantics(
                       excluding: !widget.showAction,
-                      child: Transform.scale(scale: v, child: child),
+                      child: Transform.translate(
+                        offset: Offset(0, (FloatingPillNav.height + below + 32) * (1 - _spring.transform(v))),
+                        child: child,
+                      ),
                     ),
                   ),
                 ),

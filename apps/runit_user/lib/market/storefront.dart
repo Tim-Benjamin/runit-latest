@@ -31,8 +31,14 @@ class Awning extends StatefulWidget {
 }
 
 class _AwningState extends State<Awning> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 560));
-  late final _roll = CurvedAnimation(parent: _c, curve: Curves.easeOutBack);
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 550));
+
+  /// Drops a little too far, then pulls back up.
+  late final Animation<double> _roll = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 0.12, end: 1.12).chain(CurveTween(curve: _ease)), weight: 60),
+    TweenSequenceItem(tween: Tween(begin: 1.12, end: 1.0).chain(CurveTween(curve: _ease)), weight: 40),
+  ]).animate(_c);
+  static const _ease = Cubic(0.2, 0.8, 0.3, 1);
   bool _started = false;
 
   @override
@@ -51,7 +57,6 @@ class _AwningState extends State<Awning> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
-    _roll.dispose();
     _c.dispose();
     super.dispose();
   }
@@ -84,7 +89,7 @@ class _AwningPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     // Never fully rolled up, so there's always an edge to unroll from.
-    final h = size.height * (0.14 + 0.86 * roll.value);
+    final h = size.height * roll.value;
     final w = size.width / stripes;
     final r = Radius.circular(w / 2);
     final paint = Paint();

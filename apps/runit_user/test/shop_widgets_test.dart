@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:runit_core/runit_core.dart';
 import 'package:runit_user/market/cart.dart';
+import 'package:runit_user/market/delivery_ride.dart';
 import 'package:runit_user/market/market_cards.dart';
 import 'package:runit_user/market/market_widgets.dart';
 import 'package:runit_user/market/storefront.dart';
@@ -102,6 +103,47 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('a page opened from a card shows itself while it opens and closes', (tester) async {
+    late BuildContext home;
+    await _pump(tester, Builder(builder: (context) {
+      home = context;
+      return const SizedBox();
+    }));
+    const page = MorphPage<void>(
+      origin: MorphOrigin(rect: Rect.fromLTWH(20, 300, 160, 200), color: Colors.white, radius: 18),
+      reveal: true,
+      child: Material(child: Center(child: Text('the shop'))),
+    );
+    Navigator.of(home).push(page.createRoute(home)).ignore();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    final shown = find.ancestor(of: find.text('the shop'), matching: find.byType(Opacity));
+    expect(tester.widget<Opacity>(shown.first).opacity, 1);
+
+    await tester.pumpAndSettle();
+    Navigator.of(home).pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.widget<Opacity>(shown.first).opacity, 1);
+    await tester.pumpAndSettle();
+    expect(find.text('the shop'), findsNothing);
+  });
+
+  testWidgets('the runner leaves, then comes back with the chosen category', (tester) async {
+    Future<void> show(ShopKind? kind) =>
+        tester.pumpWidget(MaterialApp(home: Scaffold(body: DeliveryRide(kind: kind))));
+    ShopKind? carried() => tester.widget<ShopKindArt>(find.byType(ShopKindArt)).kind;
+
+    await show(null);
+    await tester.pump(const Duration(seconds: 3));
+    await show(ShopKind.fashion);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(carried(), isNull);
+    await tester.pump(const Duration(milliseconds: 1000));
+    await tester.pump();
+    expect(carried(), ShopKind.fashion);
+  });
 
   test('a shop keeps its colour', () {
     expect(shopColor('f879bc90'), shopColor('f879bc90'));

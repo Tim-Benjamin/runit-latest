@@ -72,6 +72,8 @@ class RunitTransitionPage<T> extends Page<T> {
     required this.child,
     this.kind = RunitTransition.sharedAxisX,
     this.opaque = true,
+    this.duration,
+    this.reverseDuration,
     super.key,
     super.name,
     super.arguments,
@@ -81,6 +83,10 @@ class RunitTransitionPage<T> extends Page<T> {
   final Widget child;
   final RunitTransition kind;
   final bool opaque;
+
+  /// On full motion, instead of the usual time for [kind].
+  final Duration? duration;
+  final Duration? reverseDuration;
 
   Duration _duration(BuildContext context) => switch (RunitMotion.peekLevel(context)) {
         MotionLevel.full => switch (kind) {
@@ -95,12 +101,13 @@ class RunitTransitionPage<T> extends Page<T> {
 
   @override
   Route<T> createRoute(BuildContext context) {
-    final duration = _duration(context);
+    final usual = _duration(context);
+    final full = RunitMotion.peekLevel(context) == MotionLevel.full;
     return PageRouteBuilder<T>(
       settings: this,
       opaque: opaque,
-      transitionDuration: duration,
-      reverseTransitionDuration: duration,
+      transitionDuration: full ? duration ?? usual : usual,
+      reverseTransitionDuration: full ? reverseDuration ?? usual : usual,
       pageBuilder: (context, animation, secondaryAnimation) => child,
       transitionsBuilder: (context, animation, secondaryAnimation, child) =>
           runitTransition(kind, context, animation, secondaryAnimation, child),

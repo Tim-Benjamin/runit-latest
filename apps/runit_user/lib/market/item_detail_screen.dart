@@ -67,8 +67,7 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
     if (box is RenderBox && box.hasSize) {
       flyToCart(context, from: box.localToGlobal(Offset.zero) & box.size, photo: item.images.firstOrNull);
     }
-    await Future<void>.delayed(Motion.of(context).decorativeDuration(const Duration(milliseconds: 260)));
-    if (mounted) widget.onClose();
+    widget.onClose();
   }
 
   @override
@@ -142,9 +141,9 @@ class _ItemDetailScreenState extends ConsumerState<ItemDetailScreen> {
                   Transform.translate(
                     offset: const Offset(0, -28),
                     child: FadeSlideIn(
-                      delay: const Duration(milliseconds: 160),
-                      duration: MotionTokens.emphasized,
-                      offset: const Offset(0, 60),
+                      delay: const Duration(milliseconds: 120),
+                      duration: const Duration(milliseconds: 420),
+                      offset: const Offset(0, 26),
                       child: Container(
                         padding: const EdgeInsets.fromLTRB(Space.gutter, 26, Space.gutter, 0),
                         decoration: BoxDecoration(

@@ -264,7 +264,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
               ),
               const SizedBox(height: Space.lg),
 
-              // ── Title: the category icon flies in from the home grid ──
+              // ── Title: the category's drawing flies in from Home ──
               Row(
                 children: [
                   Hero(
@@ -275,7 +275,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
                         scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
                         child: child,
                       ),
-                      child: CategoryBadge(key: ValueKey(_category), category: _category, size: 56),
+                      child: CategoryArt(key: ValueKey(_category), category: _category, size: 68),
                     ),
                   ),
                   const SizedBox(width: Space.lg),
@@ -296,23 +296,7 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
               section(
                 1,
                 'Category',
-                SizedBox(
-                  height: 92,
-                  child: Row(
-                    children: [
-                      for (final (i, c) in OrderCategory.requestable.indexed) ...[
-                        if (i > 0) const SizedBox(width: Space.sm),
-                        Expanded(
-                          child: _CategoryChip(
-                            category: c,
-                            selected: c == _category,
-                            onTap: () => _setCategory(c),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                _CategoryPicker(selected: _category, onChanged: _setCategory),
               ),
 
               // ── This category's questions ──
@@ -504,6 +488,67 @@ class _Notice extends StatelessWidget {
   }
 }
 
+/// Two by two, so every name fits in full: frosted glass over soft patches
+/// of each category's colour. The chosen one glows.
+class _CategoryPicker extends StatelessWidget {
+  const _CategoryPicker({required this.selected, required this.onChanged});
+
+  final OrderCategory selected;
+  final ValueChanged<OrderCategory> onChanged;
+
+  static Color _glow(OrderCategory c) => switch (c) {
+        OrderCategory.food => const Color(0xFFF68B3D),
+        OrderCategory.groceries => const Color(0xFFF2C233),
+        OrderCategory.gas => const Color(0xFFE2452F),
+        _ => const Color(0xFF6C8CFF),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    const all = OrderCategory.requestable;
+    final height = 52 + 24 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+    return BackdropGroup(
+      child: SizedBox(
+        height: height * 2 + Space.sm,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final (i, c) in all.indexed)
+              Align(
+                alignment: Alignment(i.isEven ? -1 : 0.3, i < 2 ? -0.9 : 0.9),
+                child: Glow(
+                  color: _glow(c).withValues(alpha: c == selected ? 0.85 : 0.38),
+                  size: c == selected ? height * 1.25 : height * 0.95,
+                ),
+              ),
+            Column(
+              children: [
+                for (var i = 0; i < all.length; i += 2) ...[
+                  if (i > 0) const SizedBox(height: Space.sm),
+                  Expanded(
+                    child: Row(
+                      // The glass fills the row's height, not just its content's.
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final c in all.skip(i).take(2)) ...[
+                          if (c != all[i]) const SizedBox(width: Space.sm),
+                          Expanded(
+                            child: _CategoryChip(category: c, selected: c == selected, onTap: () => onChanged(c)),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _CategoryChip extends StatelessWidget {
   const _CategoryChip({required this.category, required this.selected, required this.onTap});
 
@@ -515,41 +560,48 @@ class _CategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    final duration = Motion.of(context).essential(MotionTokens.standard);
-    return PressableScale(
-      child: GestureDetector(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        child: AnimatedContainer(
-          duration: duration,
-          curve: MotionTokens.standardCurve,
-          decoration: BoxDecoration(
-            color: selected ? scheme.primary : scheme.surfaceContainerLow,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: PressableScale(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Glass(
             borderRadius: Corners.card,
-            border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              AnimatedScale(
-                scale: selected ? 1.2 : 1,
-                duration: duration,
-                curve: Curves.easeOutBack,
-                child: Icon(category.icon, color: selected ? scheme.onPrimary : scheme.primary),
+            outline: selected ? scheme.primary : null,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  // Hops when chosen.
+                  TweenAnimationBuilder<double>(
+                    key: ValueKey(selected),
+                    tween: Tween(begin: selected ? 0.7 : 1, end: 1),
+                    duration: Motion.of(context).essential(const Duration(milliseconds: 520)),
+                    curve: Curves.elasticOut,
+                    builder: (_, s, child) =>
+                        Transform.scale(scale: s, alignment: Alignment.bottomCenter, child: child),
+                    child: CategoryArt(category: category, size: 50),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      category.label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleSmall?.copyWith(
+                        height: 1.2,
+                        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                category.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelMedium?.copyWith(
-                  color: selected ? scheme.onPrimary : scheme.onSurface,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

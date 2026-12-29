@@ -20,6 +20,12 @@ class CartTarget extends StatefulWidget {
 }
 
 class _CartTargetState extends State<CartTarget> {
+  static final _bounce = TweenSequence<double>([
+    TweenSequenceItem(tween: Tween(begin: 1, end: 1.35), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: 1.35, end: 0.92), weight: 1),
+    TweenSequenceItem(tween: Tween(begin: 0.92, end: 1), weight: 1),
+  ]);
+
   static final _all = <_CartTargetState>[];
 
   /// Bounces only for items that land after this was built.
@@ -51,10 +57,9 @@ class _CartTargetState extends State<CartTarget> {
       valueListenable: _landed,
       builder: (_, n, child) => TweenAnimationBuilder<double>(
         key: ValueKey(n),
-        tween: Tween(begin: n == _since ? 1 : 0.62, end: 1),
-        duration: motion.essential(const Duration(milliseconds: 560)),
-        curve: Curves.elasticOut,
-        builder: (_, s, child) => Transform.scale(scale: s, child: child),
+        tween: Tween(begin: n == _since ? 1 : 0, end: 1),
+        duration: motion.essential(const Duration(milliseconds: 380)),
+        builder: (_, t, child) => Transform.scale(scale: _bounce.transform(t), child: child),
         child: child,
       ),
       child: widget.child,
@@ -108,7 +113,7 @@ class _Flight extends StatefulWidget {
 
 class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
   static const _size = 60.0;
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 560));
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 540));
 
   @override
   void initState() {
@@ -129,14 +134,19 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final a = widget.from, b = widget.to;
-    // Pulls the path up into an arc.
-    final top = Offset(lerpDouble(a.dx, b.dx, 0.35)!, (a.dy < b.dy ? a.dy : b.dy) - 80);
+    // Tossed up a little, growing, then dropped into the cart, shrinking.
+    final top = Offset(lerpDouble(a.dx, b.dx, 0.35)!, (a.dy < b.dy ? a.dy : b.dy) - 60);
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _c,
         builder: (_, child) {
-          final t = Curves.easeInOut.transform(_c.value);
-          final p = a * ((1 - t) * (1 - t)) + top * (2 * t * (1 - t)) + b * (t * t);
+          final v = _c.value;
+          final rising = v < 0.4;
+          final t = rising
+              ? const Cubic(0.2, 0.6, 0.4, 1).transform(v / 0.4)
+              : const Cubic(0.5, 0, 0.9, 0.6).transform((v - 0.4) / 0.6);
+          final p = rising ? Offset.lerp(a, top, t)! : Offset.lerp(top, b, t)!;
+          final scale = rising ? lerpDouble(0.8, 1.1, t)! : lerpDouble(1.1, 0.4, t)!;
           return Stack(
             children: [
               Positioned(
@@ -144,7 +154,7 @@ class _FlightState extends State<_Flight> with SingleTickerProviderStateMixin {
                 top: p.dy - _size / 2,
                 width: _size,
                 height: _size,
-                child: Transform.scale(scale: 1 - 0.6 * t, child: child),
+                child: Transform.scale(scale: scale, child: child),
               ),
             ],
           );

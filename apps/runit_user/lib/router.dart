@@ -163,7 +163,6 @@ final userRouterProvider = Provider<GoRouter>((ref) {
                     onOpenAccount: () => context.go(UserRoutes.account),
                     onOpenMarket: () => context.go(UserRoutes.market),
                     onOpenItem: (item, origin) => openItem(context, item, origin),
-                    onOpenShop: (id, origin) => openShop(context, id, origin),
                   );
                 },
               ),
@@ -265,7 +264,7 @@ final userRouterProvider = Provider<GoRouter>((ref) {
           );
           // The item's photo grows into this page; it shrinks back on close.
           return args.origin != null
-              ? MorphPage<void>(key: state.pageKey, origin: args.origin, child: child)
+              ? MorphPage<void>(key: state.pageKey, origin: args.origin, reveal: true, child: child)
               : RunitTransitionPage<void>(key: state.pageKey, kind: RunitTransition.fadeScale, child: child);
         },
       ),
@@ -280,7 +279,9 @@ final userRouterProvider = Provider<GoRouter>((ref) {
             onOpenItem: (item, origin) => openItem(context, item, origin),
             onOpenCart: () => context.push(UserRoutes.cart),
           );
-          if (extra is MorphOrigin) return MorphPage<void>(key: state.pageKey, origin: extra, child: child);
+          if (extra is MorphOrigin) {
+            return MorphPage<void>(key: state.pageKey, origin: extra, reveal: true, child: child);
+          }
           // Opened without a card to grow from: fade in.
           return CustomTransitionPage<void>(
             key: state.pageKey,
@@ -300,6 +301,8 @@ final userRouterProvider = Provider<GoRouter>((ref) {
         pageBuilder: (context, state) => RunitTransitionPage<void>(
           key: state.pageKey,
           kind: RunitTransition.slideUp,
+          duration: const Duration(milliseconds: 420),
+          reverseDuration: const Duration(milliseconds: 280),
           child: CheckoutScreen(
             onClose: () => context.pop(),
             onBrowse: () => context.canPop() ? context.pop() : context.go(UserRoutes.market),

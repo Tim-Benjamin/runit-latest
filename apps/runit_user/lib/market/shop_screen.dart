@@ -47,7 +47,14 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     final shopAsync = ref.watch(marketShopProvider(widget.shopId));
-    final shop = shopAsync.value;
+    // The list is usually here already: use it, so the shop is drawn from the
+    // first frame while the page opens out of its card.
+    final shop = shopAsync.value ??
+        ref
+            .watch(marketShopsProvider((kind: null, search: null)))
+            .value
+            ?.where((s) => s.id == widget.shopId)
+            .firstOrNull;
     if (shop == null) {
       return Scaffold(
         appBar: AppBar(leading: BackButton(onPressed: widget.onClose)),
@@ -109,7 +116,7 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                             child: Awning(
                               color: shopColor(shop.id),
                               height: awning,
-                              delay: const Duration(milliseconds: 220),
+                              delay: const Duration(milliseconds: 160),
                             ),
                           ),
                         ],
@@ -219,8 +226,9 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
                               return i < 5
                                   ? FadeSlideIn(
                                       key: ValueKey(list[i].id),
-                                      delay: MotionTokens.stagger * (i + 2),
-                                      duration: MotionTokens.emphasized,
+                                      delay: Duration(milliseconds: 60 * (i + 2)),
+                                      duration: const Duration(milliseconds: 420),
+                                      offset: const Offset(0, 26),
                                       child: row,
                                     )
                                   : KeyedSubtree(key: ValueKey(list[i].id), child: row);

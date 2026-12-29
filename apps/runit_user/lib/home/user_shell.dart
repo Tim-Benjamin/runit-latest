@@ -87,7 +87,7 @@ class UserShell extends ConsumerWidget {
       },
     );
 
-    // Default for every tab; the Shop tab's green header sets its own.
+    // Default for every tab.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: Theme.of(context).brightness == Brightness.dark ? lightStatusIcons : darkStatusIcons,
       child: RunitSwitcher(stateKey: key, child: child),
