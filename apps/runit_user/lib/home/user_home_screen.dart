@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:runit_core/runit_core.dart';
 
-import '../market/market_cards.dart' show OpenItem;
-import '../market/market_widgets.dart';
+import '../market/market_cards.dart';
 import '../orders/orders_list_screen.dart' show OpenOrder, OrderCard;
 
 /// Customer home: live orders on top, then "Get anything" categories.
@@ -17,6 +16,7 @@ class UserHomeScreen extends ConsumerWidget {
     required this.onOpenAccount,
     required this.onOpenMarket,
     required this.onOpenItem,
+    required this.onOpenShop,
   });
 
   final Profile profile;
@@ -25,6 +25,7 @@ class UserHomeScreen extends ConsumerWidget {
   final VoidCallback onOpenAccount;
   final VoidCallback onOpenMarket;
   final OpenItem onOpenItem;
+  final OpenShop onOpenShop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -201,7 +202,7 @@ class UserHomeScreen extends ConsumerWidget {
             ),
 
             // ── Marketplace teaser ──
-            _MarketStrip(onOpenMarket: onOpenMarket, onOpenItem: onOpenItem),
+            _MarketTeaser(onOpenMarket: onOpenMarket, onOpenItem: onOpenItem, onOpenShop: onOpenShop),
           ],
         ),
       ),
@@ -280,25 +281,42 @@ class _CategoryTile extends StatelessWidget {
   }
 }
 
-
-/// "From the Marketplace": a few top picks, tap to open, "See all" → Shop tab.
-class _MarketStrip extends ConsumerWidget {
-  const _MarketStrip({required this.onOpenMarket, required this.onOpenItem});
+/// The Shop tab in short: its storefronts, then a few top picks.
+/// Same cards as the Shop tab, so an item can be added right from Home.
+class _MarketTeaser extends ConsumerWidget {
+  const _MarketTeaser({required this.onOpenMarket, required this.onOpenItem, required this.onOpenShop});
 
   final VoidCallback onOpenMarket;
   final OpenItem onOpenItem;
+  final OpenShop onOpenShop;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final featured = ref.watch(marketItemsProvider((shopId: null, kind: null, search: null, featured: true))).value ?? const [];
+    final shops = ref.watch(marketShopsProvider((kind: null, search: null))).value ?? const <Shop>[];
+    final featured =
+        ref.watch(marketItemsProvider((shopId: null, kind: null, search: null, featured: true))).value ?? const <ShopItem>[];
     final popular = featured.length >= 3
         ? const <ShopItem>[]
-        : ref.watch(marketItemsProvider((shopId: null, kind: null, search: null, featured: false))).value ?? const [];
-    final items = [...featured, ...popular.where((p) => !featured.any((f) => f.id == p.id))].take(10).toList();
-    if (items.isEmpty) return const SizedBox.shrink();
+        : ref.watch(marketItemsProvider((shopId: null, kind: null, search: null, featured: false))).value ??
+            const <ShopItem>[];
+    final items = [...featured, ...popular.where((p) => !featured.any((f) => f.id == p.id))].take(8).toList();
+    if (shops.isEmpty && items.isEmpty) return const SizedBox.shrink();
+
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
-    final surface = Theme.of(context).brightness == Brightness.dark ? RunitColors.cyprusDeep : RunitColors.paper;
+    // Two side by side on a phone, like the Shop tab.
+    final width = ((MediaQuery.sizeOf(context).width - Space.gutter * 2 - Space.md) / 2).clamp(150.0, 220.0);
+
+    Widget row({required double height, required int count, required IndexedWidgetBuilder card}) => SizedBox(
+          height: height,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: EdgeInsets.zero,
+            itemCount: count,
+            separatorBuilder: (_, _) => const SizedBox(width: Space.md),
+            itemBuilder: card,
+          ),
+        );
 
     return FadeSlideIn(
       delay: MotionTokens.stagger * 9,
@@ -308,62 +326,42 @@ class _MarketStrip extends ConsumerWidget {
           const SizedBox(height: Space.xl),
           Row(
             children: [
-              Expanded(child: Text('From the Marketplace', style: text.titleLarge)),
+              Expanded(child: Text(shops.isEmpty ? 'Popular right now' : 'Shops on your street', style: text.titleLarge)),
               TextButton(onPressed: onOpenMarket, child: const Text('See all')),
             ],
           ),
           const SizedBox(height: Space.sm),
-          SizedBox(
-            height: 214,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: EdgeInsets.zero,
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(width: Space.md),
-              itemBuilder: (_, i) {
-                final item = items[i];
-                return Builder(
-                  builder: (cctx) => PressableScale(
-                    pressedScale: 0.96,
-                    child: GestureDetector(
-                      onTap: () => onOpenItem(item, MorphOrigin.fromContext(cctx, color: surface, radius: 24)),
-                      child: Container(
-                        width: 150,
-                        decoration: BoxDecoration(
-                          color: surface,
-                          borderRadius: Corners.card,
-                          boxShadow: const [BoxShadow(color: Color(0x12000000), blurRadius: 14, offset: Offset(0, 4))],
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(height: 130, width: 150, child: NetPhoto(item.images.firstOrNull)),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
-                                  Text(item.shopName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                      style: text.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
-                                  const SizedBox(height: 4),
-                                  Text(ghs(item.price),
-                                      style: text.labelLarge?.copyWith(color: scheme.primary, fontWeight: FontWeight.w900)),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
+          if (shops.isNotEmpty)
+            row(
+              height: StorefrontCard.heightFor(context),
+              count: shops.length.clamp(0, 6),
+              card: (_, i) => StorefrontCard(
+                key: ValueKey(shops[i].id),
+                shop: shops[i],
+                width: width,
+                delay: MotionTokens.stagger * (9 + i.clamp(0, 3)),
+                onOpen: onOpenShop,
+              ),
             ),
-          ),
+          if (items.isNotEmpty) ...[
+            if (shops.isNotEmpty) ...[
+              const SizedBox(height: Space.xl),
+              Text('Popular right now', style: text.titleLarge),
+              const SizedBox(height: Space.md),
+            ],
+            if (items.length == 1)
+              MenuRow(item: items.first, onOpen: onOpenItem, showShop: true)
+            else
+              row(
+                height: width + ItemCard.textHeight(context),
+                count: items.length,
+                card: (_, i) => SizedBox(
+                  key: ValueKey(items[i].id),
+                  width: width,
+                  child: ItemCard(item: items[i], onOpen: onOpenItem),
+                ),
+              ),
+          ],
         ],
       ),
     );

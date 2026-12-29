@@ -163,6 +163,7 @@ final userRouterProvider = Provider<GoRouter>((ref) {
                     onOpenAccount: () => context.go(UserRoutes.account),
                     onOpenMarket: () => context.go(UserRoutes.market),
                     onOpenItem: (item, origin) => openItem(context, item, origin),
+                    onOpenShop: (id, origin) => openShop(context, id, origin),
                   );
                 },
               ),
@@ -174,7 +175,6 @@ final userRouterProvider = Provider<GoRouter>((ref) {
               builder: (context, state) => MarketScreen(
                 onOpenItem: (item, origin) => openItem(context, item, origin),
                 onOpenShop: (id, origin) => openShop(context, id, origin),
-                onOpenCart: () => context.push(UserRoutes.cart),
               ),
             ),
           ]),
@@ -238,8 +238,7 @@ final userRouterProvider = Provider<GoRouter>((ref) {
           );
           // Grows out of the tapped order card; slides in otherwise.
           if (extra is MorphOrigin) return MorphPage<void>(key: state.pageKey, origin: extra, child: child);
-          // From a shop card: the cover and logo fly up (Hero) while the page
-          // fades in behind them and its sheet rises.
+          // Opened without a card to grow from: fade in.
           return CustomTransitionPage<void>(
             key: state.pageKey,
             transitionDuration: const Duration(milliseconds: 520),
@@ -263,9 +262,8 @@ final userRouterProvider = Provider<GoRouter>((ref) {
             initial: args.item,
             onClose: () => context.canPop() ? context.pop() : context.go(UserRoutes.market),
             onOpenShop: (id) => context.push(UserRoutes.storeFor(id)),
-            onOpenCart: () => context.push(UserRoutes.cart),
           );
-          // "View more" grows into this page; it shrinks back on close.
+          // The item's photo grows into this page; it shrinks back on close.
           return args.origin != null
               ? MorphPage<void>(key: state.pageKey, origin: args.origin, child: child)
               : RunitTransitionPage<void>(key: state.pageKey, kind: RunitTransition.fadeScale, child: child);
@@ -283,8 +281,7 @@ final userRouterProvider = Provider<GoRouter>((ref) {
             onOpenCart: () => context.push(UserRoutes.cart),
           );
           if (extra is MorphOrigin) return MorphPage<void>(key: state.pageKey, origin: extra, child: child);
-          // From a shop card: the cover and logo fly up (Hero) while the page
-          // fades in behind them and its sheet rises.
+          // Opened without a card to grow from: fade in.
           return CustomTransitionPage<void>(
             key: state.pageKey,
             transitionDuration: const Duration(milliseconds: 520),

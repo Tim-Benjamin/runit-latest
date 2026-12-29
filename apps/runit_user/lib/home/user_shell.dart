@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:runit_core/runit_core.dart';
 
 import '../market/cart.dart';
+import '../market/market_cards.dart' show CartNavButton;
+import '../market/market_widgets.dart' show darkStatusIcons, lightStatusIcons;
 
 /// Signed-in customer frame: picks a campus first, then shows the tabs
 /// (Home · Shop · Orders · Account) under the floating pill.
@@ -63,7 +66,8 @@ class UserShell extends ConsumerWidget {
                 icon: Icons.storefront_outlined,
                 activeIcon: Icons.storefront_rounded,
                 label: 'Shop',
-                badge: cartCount,
+                // On Home and Shop the cart has its own button beside the pill.
+                badge: shell.currentIndex <= 1 ? 0 : cartCount,
               ),
               PillNavItem(
                 icon: Icons.receipt_long_outlined,
@@ -73,6 +77,8 @@ class UserShell extends ConsumerWidget {
               ),
               const PillNavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Account'),
             ],
+            action: CartNavButton(onOpen: () => context.push('/cart')),
+            showAction: shell.currentIndex <= 1 && cartCount > 0,
             body: AnnouncementPopupHost(
               child: FadeThroughStack(index: shell.currentIndex, children: children),
             ),
@@ -81,7 +87,11 @@ class UserShell extends ConsumerWidget {
       },
     );
 
-    return RunitSwitcher(stateKey: key, child: child);
+    // Default for every tab; the Shop tab's green header sets its own.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: Theme.of(context).brightness == Brightness.dark ? lightStatusIcons : darkStatusIcons,
+      child: RunitSwitcher(stateKey: key, child: child),
+    );
   }
 }
 

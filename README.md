@@ -224,9 +224,10 @@ Everything follows the animation setting: Full gets everything, Reduced keeps on
 ### Marketplace (Milestone 8)
 * **Admin**: shops (cover, logo, pickup pin, hours, open/hidden/featured) and items (up to 8 photos,
   drag to reorder, old price, unit, stock). Views and likes can be boosted; real numbers stay visible.
-* **Customer app**: a Shop tab with search, kinds, auto-sliding top picks, shops and an item grid.
-  Photos swipe, views count up, likes roll with a heart burst, and **View more** grows into the item
-  page (container transform). Cart is one shop at a time; checkout reuses the map picker and fee quote.
+* **Customer app** ("Campus Street"): shops are storefronts with an awning in their own colour; closed
+  ones have the shutter down. **+** on an item stretches into − 1 + while its photo flies to the cart, and
+  storefronts and photos grow into their pages. Cart is one shop at a time; checkout reuses the map picker
+  and fee quote. Drawing lives in `storefront.dart`, the flight in `cart_fly.dart`.
 * **Orders**: `create_shop_order` prices the cart from the database and places a normal order
   (category `shop`), so dispatch, tracking, counter-offers and commission all work unchanged.
 * **Smoothness**: Android asks for the panel's highest refresh rate (`flutter_displaymode`), and

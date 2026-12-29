@@ -168,10 +168,19 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       if (a != b && b != null) unawaited(_requote());
     });
 
+    final paper = theme.brightness == Brightness.dark ? scheme.surface : RunitColors.paper;
+
     return Scaffold(
+      backgroundColor: paper,
       appBar: AppBar(
-        leading: IconButton(onPressed: widget.onClose, icon: const Icon(Icons.close_rounded), tooltip: 'Close'),
-        title: const Text('Your cart'),
+        backgroundColor: paper,
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: theme.brightness == Brightness.dark ? lightStatusIcons : darkStatusIcons,
+        leading: IconButton(
+          onPressed: widget.onClose,
+          icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
+          tooltip: 'Close',
+        ),
         actions: [
           if (!cart.isEmpty)
             TextButton(
@@ -201,6 +210,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(Space.gutter, Space.sm, Space.gutter, MediaQuery.paddingOf(context).bottom + 120),
                   children: [
+                    Text('Your cart', style: text.headlineLarge),
+                    const SizedBox(height: Space.lg),
+
                     // ── Shop ──
                     Row(
                       children: [
@@ -230,7 +242,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     const SizedBox(height: Space.lg),
 
                     // ── Drop-off ──
-                    Text('Deliver to', style: text.titleMedium),
+                    Text('Deliver to', style: text.titleLarge),
                     const SizedBox(height: Space.sm),
                     PressableScale(
                       pressedScale: 0.98,
@@ -365,8 +377,9 @@ class _CartLineTile extends StatelessWidget {
         decoration: const BoxDecoration(color: RunitColors.coral, borderRadius: Corners.card),
         child: const Icon(Icons.delete_outline_rounded, color: Colors.white),
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: Space.sm),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: Space.md),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: scheme.outlineVariant))),
         child: Row(
           children: [
             ClipRRect(

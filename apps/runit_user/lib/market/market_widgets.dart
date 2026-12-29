@@ -8,13 +8,41 @@ import 'package:runit_core/runit_core.dart';
 
 const heartPink = Color(0xFFFF4D6D);
 
+/// Status bar icons for dark and light page tops. (Only the status bar: the
+/// ready-made styles also repaint Android's navigation bar.)
+const lightStatusIcons = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+);
+const darkStatusIcons = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+);
+
 /// Network photo that fades in over a soft shimmer, with a quiet fallback.
 class NetPhoto extends StatelessWidget {
-  const NetPhoto(this.url, {super.key, this.fit = BoxFit.cover, this.icon = Icons.image_outlined});
+  const NetPhoto(this.url, {super.key, this.fit = BoxFit.cover, this.icon = Icons.image_outlined, this.fullSize = false});
 
   final String? url;
   final BoxFit fit;
   final IconData icon;
+
+  /// Keep every pixel (for zooming in).
+  final bool fullSize;
+
+  /// Photos are decoded close to the size they're shown at, which saves a lot
+  /// of memory on cheaper phones. A few fixed sizes, so a photo isn't decoded
+  /// again each time its box changes by a pixel.
+  static const _widths = [160, 320, 480, 720, 1080];
+
+  static int? _decodeWidth(BuildContext context, BoxConstraints box) {
+    if (!box.hasBoundedWidth) return null;
+    // Wide photos are cropped to fill, so leave some room.
+    final want = box.maxWidth * MediaQuery.devicePixelRatioOf(context) * 1.3;
+    return _widths.where((w) => w >= want).firstOrNull;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,25 +54,28 @@ class NetPhoto extends StatelessWidget {
     final u = url;
     if (u == null || u.isEmpty) return fallback;
     final fade = Motion.of(context).essential(const Duration(milliseconds: 280));
-    return Image.network(
-      u,
-      fit: fit,
-      width: double.infinity,
-      height: double.infinity,
-      gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
-      frameBuilder: (context, child, frame, sync) {
-        if (sync) return child;
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            const _Shimmer(),
-            AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: fade, curve: Curves.easeOut, child: child),
-          ],
+    Widget photo(int? width) => Image.network(
+          u,
+          cacheWidth: width,
+          fit: fit,
+          width: double.infinity,
+          height: double.infinity,
+          gaplessPlayback: true,
+          filterQuality: FilterQuality.medium,
+          frameBuilder: (context, child, frame, sync) {
+            if (sync) return child;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                const _Shimmer(),
+                AnimatedOpacity(opacity: frame == null ? 0 : 1, duration: fade, curve: Curves.easeOut, child: child),
+              ],
+            );
+          },
+          errorBuilder: (_, _, _) => fallback,
         );
-      },
-      errorBuilder: (_, _, _) => fallback,
-    );
+    if (fullSize) return photo(null);
+    return LayoutBuilder(builder: (context, box) => photo(_decodeWidth(context, box)));
   }
 }
 
@@ -285,65 +316,6 @@ class _BigHeartState extends State<_BigHeart> with SingleTickerProviderStateMixi
   }
 }
 
-/// Counts up from zero the first time, then rolls between values.
-class CountUp extends StatelessWidget {
-  const CountUp({super.key, required this.value, this.style});
-
-  final int value;
-  final TextStyle? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = Motion.of(context).essential(const Duration(milliseconds: 1400));
-    final s = (style ?? const TextStyle()).copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    if (duration == Duration.zero) return Text(compactCount(value), style: s);
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value.toDouble()),
-      duration: duration,
-      curve: Curves.easeOutExpo,
-      builder: (_, v, _) => Text(compactCount(v.round()), style: s),
-    );
-  }
-}
-
-/// 👁 views · ♥ likes, animated. [dark] for use over photos.
-class EngagementRow extends StatelessWidget {
-  const EngagementRow({super.key, required this.views, required this.likes, required this.liked, this.dark = false, this.size = 13});
-
-  final int views;
-  final int likes;
-  final bool liked;
-  final bool dark;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final fg = dark ? Colors.white : scheme.onSurfaceVariant;
-    final style = TextStyle(fontSize: size, fontWeight: FontWeight.w700, color: fg, height: 1.1);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.visibility_rounded, size: size + 3, color: fg),
-        const SizedBox(width: 4),
-        CountUp(value: views, style: style),
-        const SizedBox(width: Space.md),
-        AnimatedSwitcher(
-          duration: Motion.of(context).essential(MotionTokens.quick),
-          child: Icon(
-            liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-            key: ValueKey(liked),
-            size: size + 3,
-            color: liked ? heartPink : fg,
-          ),
-        ),
-        const SizedBox(width: 4),
-        RollingCount(value: likes, style: style),
-      ],
-    );
-  }
-}
-
 /// Heart that pops with a burst of confetti when liked.
 class LikeHeart extends StatefulWidget {
   const LikeHeart({super.key, required this.liked, required this.onTap, this.size = 24, this.onPhoto = false, this.count});
@@ -550,7 +522,10 @@ class QtyStepper extends StatelessWidget {
         btn(value <= min + 1 && min == 0 ? Icons.delete_outline_rounded : Icons.remove_rounded, value - 1, value > min),
         SizedBox(
           width: compact ? 30 : 40,
+          // As tall as the number: without this it fills all the height it is
+          // offered, and the bar it sits in covers the page.
           child: Center(
+            heightFactor: 1,
             child: RollingCount(
               value: value,
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: compact ? 14 : 18, color: scheme.onSurface),
@@ -606,69 +581,4 @@ Engagement watchItemEngagement(WidgetRef ref, ShopItem item) {
 Engagement watchShopEngagement(WidgetRef ref, Shop shop) {
   final e = ref.watch(engagementProvider.select((m) => m['shop:${shop.id}']));
   return e ?? shop.engagement;
-}
-
-/// Springs a card into place: it rises, grows from 88% with a little
-/// overshoot and fades in. Plays once, when the card is first built (so
-/// cards pop in as they scroll into view). Re-key it to play again.
-class PopIn extends StatefulWidget {
-  const PopIn({super.key, required this.child, this.delay = Duration.zero, this.from = const Offset(0, 36)});
-
-  final Widget child;
-  final Duration delay;
-  final Offset from;
-
-  @override
-  State<PopIn> createState() => _PopInState();
-}
-
-class _PopInState extends State<PopIn> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 620));
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    final motion = Motion.of(context);
-    if (!motion.decorative) {
-      _c.value = 1;
-      return;
-    }
-    if (widget.delay == Duration.zero) {
-      _c.forward();
-    } else {
-      Future<void>.delayed(widget.delay, () {
-        if (mounted) _c.forward();
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      child: widget.child,
-      builder: (_, child) {
-        final v = _c.value;
-        if (v >= 1) return child!;
-        final grow = Curves.easeOutBack.transform(v);
-        final fade = Curves.easeOut.transform((v * 1.6).clamp(0.0, 1.0));
-        return Opacity(
-          opacity: fade,
-          child: Transform.translate(
-            offset: widget.from * (1 - Curves.easeOutCubic.transform(v)),
-            child: Transform.scale(scale: 0.88 + 0.12 * grow, child: child),
-          ),
-        );
-      },
-    );
-  }
 }
